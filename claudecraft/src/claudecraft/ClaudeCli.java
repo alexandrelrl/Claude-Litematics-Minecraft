@@ -202,6 +202,7 @@ public final class ClaudeCli {
                     JsonObject event = JsonParser.parseString(line).getAsJsonObject();
                     String type = event.get("type").getAsString();
                     if (type.equals("result")) result = line;
+                    if (type.equals("rate_limit_event")) Progress.plan(event);
                     if (!type.equals("assistant")) continue;
                     for (JsonElement e : event.getAsJsonObject("message").getAsJsonArray("content")) {
                         JsonObject block = e.getAsJsonObject();

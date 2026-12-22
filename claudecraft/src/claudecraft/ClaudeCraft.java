@@ -60,13 +60,15 @@ public final class ClaudeCraft implements ClientModInitializer {
         boolean worldAccess = true;
         /** Show new builds in Litematica straight away. */
         boolean autoPlace = true;
+        /** Progress popup: detailed, compact, bar or off. */
+        String popup = "detailed";
     }
 
     private static final String DEFAULT = "default";
     private static final String AUTO = "auto";
     private static final String MEDIUM = "medium";
     /** Longest request for a machine; the studio shows the same clock to Claude. */
-    private static final int MACHINE_SECONDS = 600;
+    static final int MACHINE_SECONDS = 600;
     private static final List<String> MODELS = List.of(AUTO, "fable", "opus", "sonnet", "haiku", DEFAULT);
     private static final List<String> EFFORTS = List.of("low", MEDIUM, "high", "xhigh", "max", DEFAULT);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -108,6 +110,7 @@ public final class ClaudeCraft implements ClientModInitializer {
                 Config loaded = GSON.fromJson(Files.readString(configFile), Config.class);
                 if (loaded != null) config = loaded;
                 if ("defaut".equals(config.model)) config.model = DEFAULT; // before the mod was in English
+                if (!Popup.MODES.contains(config.popup)) config.popup = "detailed";
                 if ("defaut".equals(config.effort)) config.effort = DEFAULT;
                 if (auto(config.effort)) config.effort = MEDIUM; // Claude used to choose it
             } else {
@@ -149,7 +152,7 @@ public final class ClaudeCraft implements ClientModInitializer {
     /** Adds /claude to the client's command tree, for coloring and completion only. */
     public static <S> void addToTree(CommandDispatcher<S> dispatcher) {
         LiteralArgumentBuilder<S> root = LiteralArgumentBuilder.<S>literal("claude").executes(c -> 1);
-        for (String sub : new String[]{"help", "setup", "new", "stop", "settings", "versions", "revert", "recover", "trials"})
+        for (String sub : new String[]{"help", "setup", "new", "stop", "settings", "versions", "revert", "recover", "trials", "popup"})
             root.then(LiteralArgumentBuilder.<S>literal(sub).executes(c -> 1));
         choices(root, "model", MODELS);
         choices(root, "effort", EFFORTS);
@@ -196,6 +199,12 @@ public final class ClaudeCraft implements ClientModInitializer {
             } catch (IOException e) {
                 error("Not saved: " + e.getMessage());
             }
+        } else if (text.equals("popup")) {
+            show(gray("[Claude] Progress popup (key J in game): "));
+            row("Popup", "popup", Popup.MODES, config.popup);
+        } else if (text.matches("popup (" + String.join("|", Popup.MODES) + ")")) {
+            popup(text.substring(6));
+            info("Popup: " + config.popup + ".");
         } else if (text.matches("model \\S+")) {
             String model = text.substring(6).trim();
             if (!model.matches("[A-Za-z0-9._\\[\\]-]+") || model.startsWith("-")) {
@@ -241,6 +250,8 @@ public final class ClaudeCraft implements ClientModInitializer {
         } else {
             busy = true;
             cli.begin();
+            Popup.forgetPicture();
+            Progress.begin(request, studio.workshop());
             show(class_2561.method_43470("You > ").method_27692(class_124.field_1080)
                     .method_10852(class_2561.method_43470(request).method_27692(class_124.field_1068)));
             info("Claude is thinking...");
@@ -275,6 +286,7 @@ public final class ClaudeCraft implements ClientModInitializer {
                 try {
                     answer = ask(prompt, studioInstructions, choice, mcp, (tool, input) -> {
                         if (machine(tool, input)) cli.limit(MACHINE_SECONDS);
+                        Progress.tool(tool, input, machine(tool, input));
                         String step = progress(tool);
                         if (step != null && !step.equals(last[0])) info(step);
                         last[0] = step == null ? last[0] : step;
@@ -286,6 +298,7 @@ public final class ClaudeCraft implements ClientModInitializer {
                 notes.clear();
                 Studio.Delivery d = studio.takeDelivery();
                 say(answer.trim());
+                if (d != null) Progress.delivered();
                 if (cut) {
                     notes.add("the previous request was cut after 10 minutes" + (d == null ? ", nothing was delivered" : "; the player got the last delivered version of " + d.construction()));
                     if (d == null) error("The 10 minutes are over and no version was ready. Ask again: Claude can carry on from its last attempt.");
@@ -326,6 +339,20 @@ public final class ClaudeCraft implements ClientModInitializer {
             error("Error: " + e.getMessage());
         } finally {
             busy = false;
+            Progress.end();
+        }
+    }
+
+    static String popup() {
+        return config.popup;
+    }
+
+    static void popup(String mode) {
+        config.popup = mode;
+        try {
+            saveConfig();
+        } catch (IOException e) {
+            System.err.println("[ClaudeCraft] popup choice not saved: " + e);
         }
     }
 
@@ -352,6 +379,7 @@ public final class ClaudeCraft implements ClientModInitializer {
         boolean creation = c != Choice.NONE;
         c = c.with(model, effort);
         if (creation && !c.model().isEmpty()) lastModel = c.model();
+        Progress.model(label(c.model()) + ", " + label(c.effort()), creation);
         if (creation || model != null || ordered != null)
             info("Model: " + label(c.model()) + (c.modelImposed() ? " (imposed)" : "") + ", effort: " + label(c.effort()) + (ordered != null ? " (imposed)" : "")
                     + (creation && !c.reason().isEmpty() ? ". " + c.reason() : ""));
@@ -685,6 +713,7 @@ public final class ClaudeCraft implements ClientModInitializer {
         info("/claude new: forget the conversation");
         info("/claude stop: cancel the request in progress");
         info("/claude settings: choose the model, the effort and the world access");
+        info("/claude popup: choose how the progress popup looks (key J)");
         info("/claude trials: let Claude try its machines in a test server");
         info("/claude versions: see the versions of a construction");
         info("/claude recover: undo the last deletion of files");

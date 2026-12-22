@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 from pathlib import Path
@@ -35,6 +36,70 @@ VIEWS = "iso-SE iso-SW iso-NW iso-NE night-SE night-SW night-NW night-NE south n
 
 class Problem(Exception):
     pass
+
+
+# --- progress popup of the mod ---------------------------------------------------
+FRAME = (120, 72)
+progress = {}
+progress_lock = threading.Lock()
+
+
+def tell(**values):
+    """What the popup of the mod shows about the machine in progress."""
+    with progress_lock:
+        progress.update(values)
+        tmp = WORKSHOP / "progress.tmp"
+        try:
+            tmp.write_text(json.dumps(progress, ensure_ascii=False), "utf-8")
+            tmp.replace(WORKSHOP / "progress.json")
+        except OSError:
+            pass                                                          # being read by the game: the next one will pass
+
+
+def fitted(im, w, h):
+    """The picture reduced to w x h, centered."""
+    out = render.Img(w, h, render.SKY)
+    k = max(im.w / w, im.h / h)
+    x0, y0 = (w - im.w / k) / 2, (h - im.h / k) / 2
+    for y in range(h):
+        for x in range(w):
+            a, b = int((x - x0) * k), int((y - y0) * k)
+            if 0 <= a < im.w and 0 <= b < im.h:
+                spots = [(min(b + j, im.h - 1)) * im.w + min(a + i, im.w - 1) for i in (0, int(k / 2)) for j in (0, int(k / 2))]
+                for c, o in zip(out.c, im.c):
+                    c[y * w + x] = sum(o[s] for s in spots) // 4
+    return out
+
+
+def turn(d, number):
+    """Four views of the last attempt side by side, for the turning model of the popup. Runs beside the tools: Claude does not wait for it."""
+    try:
+        b, strip = latest(d), render.Img(FRAME[0] * 4, FRAME[1], render.SKY)
+        for i, corner in enumerate(("SE", "SW", "NW", "NE")):
+            strip.paste(fitted(render.iso(b, corner, max_px=360), *FRAME), i * FRAME[0], 0)
+        strip.png(WORKSHOP / "progress.png")
+        if progress.get("version") == number:
+            tell(picture=number)
+    except Exception as e:                                            # only a picture: never disturbs the construction
+        print(f"popup picture: {type(e).__name__}: {e}", file=sys.stderr)
+
+
+def built(d):
+    rep = json.loads((d / "report.json").read_text("utf-8"))
+    number = progress.get("version", 0) + 1
+    tell(name=rep.get("name") or d.name, size=rep["size"], blocks=rep["blocks"], version=number)
+    threading.Thread(target=turn, args=(d, number), daemon=True).start()
+
+
+def measured(text, steps):
+    """Best rate among the trials. A trial with summoned mobs says nothing about the rate."""
+    if any("summon" in c for s in steps for c in s.get("do", ())):
+        return
+    for part in text.split("\n\n==="):
+        rates = [(int(n), item) for item, n in re.findall(r"^  (\w+): .*-> mean (\d+)/h", part, re.M)]
+        if rates and max(rates)[0] > progress.get("rate", 0):
+            n, item = max(rates)
+            tell(rate=n, item=item.replace("_", " "), first=progress.get("first", n))
 
 
 # --- workshop ------------------------------------------------------------------
@@ -99,6 +164,7 @@ def run(d):
     text = "\n".join(l for l in text.splitlines() if not l.startswith("Files:"))[-9000:]
     if r.returncode or not (d / "report.json").exists():
         raise Problem(text or f"The script stopped (code {r.returncode}).")
+    built(d)
     return [{"type": "text", "text": text}, picture(render.preview_path(out))] + ([picture(site)] if site.exists() else [])
 
 
@@ -258,6 +324,7 @@ def trial(names, minutes=20, samples=4, player=None, steps=(), dimension="overwo
     if args["budget"] < 25:
         raise Problem("Not enough time left for a trial: deliver the best version now.")
     text = trials.together(builds, WORKSHOP.parent / "trials", **args)
+    measured(text, steps)
     for n in builds:                                                  # what deliver() says about the machine depends on it
         if f"=== {n} ===\nFAILED" not in text:
             with (WORKSHOP / n / "tried.txt").open("a", encoding="utf-8") as f:
@@ -491,6 +558,8 @@ def handle(m):
 
 
 def main():
+    WORKSHOP.mkdir(parents=True, exist_ok=True)
+    tell()
     out, sys.stdout = sys.stdout.buffer, sys.stderr         # nothing but the protocol on the output
     for line in sys.stdin.buffer:
         try:

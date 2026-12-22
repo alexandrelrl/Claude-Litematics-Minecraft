@@ -2,6 +2,6 @@
   "required": true,
   "package": "claudecraft.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["CommandMixin"],
+  "client": ["CommandMixin", "ChatMixin", "HudMixin", "KeyMixin"],
   "injectors": { "defaultRequire": 1 }
 }
