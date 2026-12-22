@@ -96,6 +96,19 @@ class Redstone(unittest.TestCase):
             exec(c.replace("41", "30").replace("b.save()", ""), env)
             self.assertTrue(any("filter" in e for e in report(env["b"])["errors"]))
 
+    def test_farm_examples(self):
+        for name in ("mob_farm", "iron_farm", "plant_farm", "wool_farm"):
+            code = (SKILL / f"examples/{name}.py").read_text("utf-8").replace("b.save(OUT)", "")
+            for crop in ("bamboo", "pumpkin", "melon") if name == "plant_farm" else ("",):
+                env = {"__file__": str(SKILL / f"examples/{name}.py"), "__name__": "example"}
+                exec(code.replace('CROP, L = "bamboo"', f'CROP, L = "{crop}"'), env)
+                self.assertEqual(report(env["b"])["errors"], [], name + crop)
+
+    def test_dust_on_downward_piston(self):
+        b = Build("p"); b.set(0, 0, 0, "stone"); b.set(0, 1, 0, "piston_head", facing="down"); b.set(0, 2, 0, "piston", facing="down", extended=True)
+        b.set(0, 3, 0, "redstone_wire")
+        self.assertFalse(any("not supported" in e for e in report(b)["errors"]))
+
     def test_copies(self):
         m = Build("m"); m.container(0, 0, 0, "hopper", [("cactus", 41)]); m.entity("villager", .25, 0, .5)
         b = Build("b"); b.stamp(m, 5, 0, 5, facing="west"); b.mirror("x", at=10)

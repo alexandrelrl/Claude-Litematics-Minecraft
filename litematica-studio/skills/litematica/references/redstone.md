@@ -63,32 +63,34 @@ b.farm(rate="210/h computed, 64 plants, loaded chunks", criterion="rate per bloc
 | Family | Decisive points | Outside the litematic |
 |---|---|---|
 | Sugar cane, bamboo, cactus, crops | random ticks in any fully loaded chunk since 1.21.5 (a chunk loader is enough); zero-tick removed in 1.16; on a cactus in the open, a flower took the place of the first growth on about 8 % of the plants, a share that may rise over time; a block next to the growth space prevents it | nothing |
-| Monsters | cap of 70 in single player; spawn between 24 and 128 blocks from the player; caves to light up | position of the player |
-| Iron | villagers, beds, fear of a zombie | villagers, named zombie |
-| Gold (piglins) | Nether portals; less experience since 1.21.5 | portals to light |
+| Monsters | cap of 70 in single player; spawn between 24 and 128 blocks from the player; caves to light up; see `mob_farm.py` | position of the player |
+| Iron | 3 villagers who have slept and see a zombie, one golem per 30 s at best; ceiling about 480/h per cell; see `iron_farm.py` | villagers, named adult zombie |
+| Gold (piglins) | Nether portals; less experience since 1.21.5; no piglin appeared in the one trial without a player | portals to light, position of the player |
 | Raids | Raid Omen and bottles since 1.21: discard the old farms | village, bottles |
 | Guardians, wither skeletons | only in their structure | monument, fortress |
 | Slimes | slime chunk below Y 40, or swamp | seed of the world |
 | Endermen | End island, remote platform | endermite or another bait |
 | Villagers | workstations, restock twice a day | villagers |
 | Lava | source, dripstone, cauldron | nothing |
+| Chicken cooker | most designs broke from 1.21.6 to 1.21.8 (wiki); a slab under still lava killed the chicks too when tried in 1.21.11 | hens |
+| Wither rose, skeleton horse | no working Java design in the latest versions, according to the wiki: say so instead of designing one | |
 
-The mod reads neither the biome, nor the structures, nor the seed: ask, or write the condition in the data sheet.
+The mod reads neither the biome, nor the structures, nor the seed: ask for the biome, the coordinates of the structure or the seed before designing a farm that depends on them (slimes, witches, guardians, wither skeletons, raids), or write the condition in the data sheet.
 
 ## Duplications
 `b.spec(kind="duplication")` and `b.farm(source=..., status=...)` are required.
 Most servers forbid them. Status in 1.21.11, from a search made in December 2026: to be checked again.
 | Item | Status |
 |---|---|
-| TNT, carpets, rails | not confirmed; a 2025 ticket reported them broken on a snapshot. A TNT duplicator rebuilt from a text produced nothing when tried |
+| TNT, carpets, rails | not confirmed; the bug that broke them on a 2025 snapshot is marked fixed before 1.21.5 (MC-279326). A TNT duplicator rebuilt from a text produced nothing when tried |
 | Sand and gravity blocks (End portal) | likely, not confirmed |
-| String | probably fixed since 1.21.2 |
+| String | fixed in 24w33a, so since 1.21.2 (MC-59471) |
 | Tridents | no source found |
 
 These machines depend on the order of updates: the static check proves nothing for them. Always start from an author's file, never from a description.
 
 ## Measured on a 1.21.11 server
-Trials of December 2026, official server, no player, growth sometimes accelerated.
+Trials of December 2026, official server, empty world, no player unless stated, growth sometimes accelerated. The complete farms are in the examples: start from them.
 | Machine | Result |
 |---|---|
 | Circuit model | 500 random circuits at rest, then 250 where a lever is flipped (dust, repeaters, comparators, torches, levers, lamps): no difference with the game. They contain no pistons, hoppers, observers or rails |
@@ -100,6 +102,13 @@ Trials of December 2026, official server, no player, growth sometimes accelerate
 | Same rows, full block instead of the fence | 1.8/h per plant |
 | Lava from dripstone, 576 cauldrons | filling matches 3.1/h per cauldron |
 | Clock with two hoppers, 64 items | period of about 960 ticks |
+| `mob_farm.py`: 5 dark floors, water flush, 26-block drop, player simulated | 6,204 and 6,338 items/h; 2 floors: 1,700 to 2,100/h |
+| `iron_farm.py`: 3 villagers, zombie behind a shutter | 343, 371 and 393 ingots/h, three runs of 4 days |
+| `plant_farm.py`, bamboo, 8 plants | about 140/h, i.e. the computed growth |
+| `plant_farm.py`, pumpkins, 8 stems | 34/h with a fruit on two sides, 15/h on one side |
+| `wool_farm.py` | 40 to 47/h per sheep |
+
+Mistakes made during these trials: an observer that watches the space where a piston head arrives loops forever; a villager does not claim a bed in a room 2 blocks high; glass blocks the view of the zombie; golems spawn on any solid roof nearby, and get caught when they spawn against a wall, but never spawn on glass; a baby zombie slips through a one-block opening.
 
 Lesson: a computed rate does not count the losses at collection. For these two layouts, multiply `rates.growth` by 0.25 (checkerboard) or 0.7 (rows). "Optimal" depends on the criterion: the rows win per plant and lose per hopper.
 

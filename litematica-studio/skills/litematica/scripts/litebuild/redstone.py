@@ -36,7 +36,7 @@ def conductor(st):
 
 def holds(st, rim=False):
     """Can dust sit on it? rim: a repeater, a comparator or a rail, for which the rim is enough."""
-    return st.full("up") and "leaves" not in st.type and st.name not in _WEAK or st.name in ("hopper", "barrier") or rim and (st.name == "composter" or st.name.endswith("cauldron"))
+    return st.full("up") and "leaves" not in st.type and st.name not in _WEAK or st.name in ("hopper", "barrier") or st.name in _PISTON and st.props["facing"] == "down" or rim and (st.name == "composter" or st.name.endswith("cauldron"))
 
 
 def stack(item):
