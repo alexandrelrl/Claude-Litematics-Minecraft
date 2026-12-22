@@ -24,7 +24,7 @@ Ce dépôt contient deux projets, utilisables l'un sans l'autre :
 
 Il faut Windows, Fabric Loader, Claude Code connecté à ton compte et Python 3.9 ou plus. Litematica et MaLiLib servent à voir les hologrammes.
 
-1. Compile le mod (voir plus bas).
+1. Télécharge `claudecraft-1.6.0.jar` dans la [dernière version publiée](https://github.com/alexandrelrl/Claude-in-Minecraft/releases/latest), ou compile-le (voir plus bas).
 2. Place `claudecraft-1.6.0.jar` dans le dossier `mods` de ton profil.
 3. En jeu, tape `/claude installation`, puis `/claude salut`.
 
