@@ -4,6 +4,7 @@ Usage: python -I -B server.py WORKSHOP_FOLDER LITEMATICS_FOLDER IMAGES_FOLDER
 The mod reads WORKSHOP/delivery.json once Claude's answer is complete.
 """
 import base64
+import hashlib
 import json
 import re
 import shutil
@@ -13,13 +14,14 @@ import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE / "scripts"))
+sys.path[:0] = [str(HERE), str(HERE / "scripts")]
+import trial as trials  # noqa: E402
 from litebuild import Build, audit, blocks, redstone, render, world  # noqa: E402
 
 WORKSHOP, LITEMATICS, IMAGES = (Path(p).resolve() for p in sys.argv[1:4])
 CAPTURES, BRIDGE = WORKSHOP / "_captures", WORKSHOP.parent / "bridge.json"
 TIMEOUT = 180
-GUIDES = {"api": "references/api.md", "redstone": "references/redstone.md", "composition": "references/composition.md", "styles": "references/styles.md",
+GUIDES = {"api": "references/api.md", "method": "references/method.md", "redstone": "references/redstone.md", "composition": "references/composition.md", "styles": "references/styles.md",
           "organic": "references/organic.md", "pixelart-3d": "references/pixelart-3d.md",
           "example-house": "examples/medieval_house.py", "example-tower": "examples/cyberpunk_tower.py", "example-dragon": "examples/dragon_island.py",
           "example-mob-farm": "examples/mob_farm.py", "example-iron-farm": "examples/iron_farm.py", "example-plant-farm": "examples/plant_farm.py",
@@ -225,6 +227,25 @@ def colors(colors, count=6, families=None):
     return "\n".join(f"{c}: " + ", ".join(blocks.nearest(blocks.color_of(c), count, families)) for c in colors)
 
 
+def trial(names, minutes=20, samples=4, player=None, steps=(), dimension="overworld", biome="plains", y=None, mode="creative"):
+    builds = {slug(n): latest(folder(n)) for n in names[:3]}
+    args = dict(minutes=min(max(0, minutes), 1200), samples=min(max(1, samples), 12), player=player, steps=steps, dimension=dimension, biome=biome, y=y, mode=mode)
+    text = trials.together(builds, WORKSHOP.parent / "trials", **args)
+    for n in builds:                                                  # what deliver() says about the machine depends on it
+        if f"=== {n} ===\nFAILED" not in text:
+            script = (WORKSHOP / n / "build.py").read_bytes()
+            (WORKSHOP / n / "tried.txt").write_text(hashlib.sha1(script).hexdigest(), "utf-8")
+    return text
+
+
+def tried(d):
+    """Whether the script being delivered is the one that ran in the last trial."""
+    try:
+        return (d / "tried.txt").read_text("utf-8") == hashlib.sha1((d / "build.py").read_bytes()).hexdigest()
+    except OSError:
+        return False
+
+
 def holograms():
     r = world.ask(BRIDGE, "holograms")
     o = ["Loaded in Litematica:"]
@@ -339,7 +360,8 @@ def deliver(name):
     hand_over({"construction": d.name, "name": rep["name"], "size": rep["size"], "blocks": rep["blocks"], "min": rep["min"], "dimension": rep.get("dimension")})
     note = ""
     if rep.get("sheet") or rep.get("to_prepare") or rep.get("mechanism"):
-        note = ("\nTo tell the player, in short: theoretical rate and bottleneck, place and position to stand at, items to put in the filters, "
+        note = ("\nThis exact version ran in a trial: give the measured rate." if tried(d) else "\nThis exact version never ran in a trial: say so.")
+        note += ("\nTo tell the player, in short: rate and bottleneck, place and position to stand at, items to put in the filters, "
                 "entities to bring, starting state of the controls, and what has not been tried in game. Sheet: "
                 + json.dumps({**rep.get("sheet", {}), **rep.get("to_prepare", {})}, ensure_ascii=False))
     return ("Delivered. As soon as your answer is complete, the mod will show the hologram"
@@ -353,7 +375,7 @@ FILES = {"type": "array", "items": FILE, "minItems": 1}
 NAME = S("short, stable name of the construction, e.g. inn")
 TOOLS = [
     (guide, "Reads a Litematica Studio guide. Do it before the first construction: api, then composition and styles (building), "
-            "organic (creature, tree, terrain), pixelart-3d, or redstone (circuit, farm, duplication), then the example-...-farm or example-...-duper closest to the request.", {"guide": {"type": "string", "enum": list(GUIDES)}}, ["guide"]),
+            "organic (creature, tree, terrain), pixelart-3d, or method then redstone (circuit, farm, duplication). The example-...-farm and example-...-duper are worked cases.", {"guide": {"type": "string", "enum": list(GUIDES)}}, ["guide"]),
     (build, "Saves and runs a complete litebuild Python script, then returns the audit and a sheet of images to examine. "
             "The script ends with b.save(), without a path.", {"name": NAME, "script": S("complete Python code"),
       "replace": {"type": "boolean", "description": "true to rewrite entirely a construction already delivered under this name, at the player's request"}}, ["name", "script"]),
@@ -365,6 +387,21 @@ TOOLS = [
      {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "views": {"type": "array", "items": {"type": "string"}}, "zone": ZONE}, []),
     (states, "Lists the exact states (facing, delay, mode, contents, entities) of the orientable blocks, layer by layer. Read it for any circuit: the image does "
              "not show every orientation.", {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "zone": ZONE}, []),
+    (trial, "Runs constructions of the workshop in a real Minecraft server (private, empty void world, thrown away) and reports what happened: items per hour in the "
+            "empty chests and barrels, items on the ground, entities and where they are, blocks that broke or moved. This is how a farm or a circuit is proven, and how the "
+            "cause of a failure is found. 20 game minutes take about 10 to 60 real seconds; 200 real seconds at most. Up to 3 variants run at the same time with the same settings.",
+     {"names": {"type": "array", "items": NAME, "minItems": 1, "maxItems": 3},
+      "minutes": {"type": "number", "description": "game minutes to measure after the steps (60 = one hour of play, 20 = one Minecraft day); 0 = steps only"},
+      "samples": {"type": "integer", "description": "number of equal parts, to see whether the rate holds; 4 by default"},
+      "player": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "description": "place of a simulated player who stands still, in coordinates of the "
+                 "script. Without it, no player: natural spawning needs one."},
+      "steps": {"type": "array", "description": "played in order before the measurement", "items": {"type": "object", "additionalProperties": False, "properties": {
+          "do": {"type": "array", "items": {"type": "string"}, "description": "commands, ~x ~y ~z = coordinates of the script. E.g. \"use ~0 ~2 ~0\" (the player right-clicks: lever, "
+                 "button), \"execute as @e[type=chicken] run data get entity @s Pos\", \"data get block ~1 ~0 ~0\", \"summon item ~.5 ~3 ~.5 {Item:{id:egg,count:16}}\""},
+          "ticks": {"type": "integer", "minimum": 0, "description": "game ticks to wait afterwards"},
+          "times": {"type": "integer", "minimum": 1, "description": "repeat the step, e.g. to follow a machine tick by tick"}}}},
+      "dimension": {"type": "string", "enum": ["overworld", "the_nether", "the_end"]}, "biome": S("biome of the whole overworld, plains by default"),
+      "y": {"type": "integer", "description": "world Y of the script's y=0, if the height matters"}, "mode": {"type": "string", "enum": ["creative", "survival"]}}, ["names"]),
     (compare, "Compares the current version with the last delivered one; zone = where changes were requested.", {"name": NAME, "zone": ZONE}, ["name"]),
     (search_blocks, "Searches the real block identifiers, with their properties. E.g. copper stairs.",
      {"words": S("English words separated by spaces"), "version": S("Minecraft version, 1.21.11 by default")}, ["words"]),
@@ -405,7 +442,7 @@ def call(params):
             raise Problem(f"Unknown tool: {params.get('name')}")
         r = fn(**(params.get("arguments") or {}))
         return {"content": r if isinstance(r, list) else [{"type": "text", "text": r}], "isError": False}
-    except (Problem, world.WorldError) as e:
+    except (Problem, world.WorldError, trials.TrialError) as e:
         text = str(e)
     except (TypeError, ValueError, KeyError, OSError) as e:
         text = f"{type(e).__name__}: {e}"

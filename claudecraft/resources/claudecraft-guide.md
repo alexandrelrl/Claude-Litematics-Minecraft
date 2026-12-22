@@ -69,6 +69,7 @@ In game, type `/claude hello`. You do not need to restart Minecraft after instal
 | `/claude model <name>` | change the model: `auto`, `fable`, `opus`, `sonnet`, `haiku`, `default` or a full name. Depending on your plan, `fable` may require usage credits |
 | `/claude effort <level>` | change the effort: `auto`, `low`, `medium`, `high`, `xhigh`, `max` or `default` |
 | `/claude world <yes or no>` | let Claude see the blocks loaded around you, or not |
+| `/claude trials` | let Claude try its farms and circuits in a test server, or not |
 | `/claude versions [name]` | versions of a construction, with a button to go back to each |
 | `/claude revert [name] [number]` | put back the previous version, or another one |
 | `/claude recover [number]` | undo the last deletion of files, or another one |
@@ -96,7 +97,17 @@ Examples:
 - It can start from a litematic of your `schematics` folder. The original is not changed.
 - To convert a picture or a 3D model (PNG, JPG, OBJ, STL, GLB), drop the file into `config/claudecraft/images`.
 - Its scripts and check images stay in `config/claudecraft/workshop`.
-- For redstone, farms and duplications, Claude searches the Internet for designs, compares several of them and computes a theoretical rate. The mod then checks the connections, the signal range, the filters, the supports and the expected reactions. When no plan is written down, Claude works out the mechanism and designs the machine. A few farms and the TNT, carpet and rail duplicators were measured on a 1.21.11 server; nothing else runs in game before the delivery: try the machine in a creative world before building it in survival.
+- For redstone, farms and duplications, Claude works out the mechanism, searches the Internet for what it is not sure of, designs the machine and computes its ceiling. If you turn trials on, it then runs it in a test server, looks for what fails and improves it: see below. Otherwise, try the machine in a creative world before building it in survival.
+
+## Trials in game
+
+`/claude trials` lets Claude run its farms and circuits before delivering them. It starts the official Minecraft server on your PC, in an empty world that is thrown away, with a simulated player if needed. Only your PC can reach it, and your own worlds are never touched.
+
+- You must accept the Minecraft EULA, with the button of `/claude trials`. `/claude trials off` turns trials off.
+- The first trial downloads the server from Mojang (about 60 MB) into `config/claudecraft/trials`.
+- Each trial lasts one to three minutes at most and uses the processor. Up to three variants run together, with up to 1 GB of memory each.
+- The measured rate is that of an empty world: with unlit caves around, a mob farm gives less.
+- A new farm can take 10 to 50 minutes, and uses more of your Claude plan than a building.
 
 ## Choice of model and effort
 
@@ -158,7 +169,7 @@ The installation is not finished. Do step 2 again and leave the window open unti
 Do step 3 again.
 
 **The answer takes a long time**
-Claude makes several attempts: a build can take several minutes, and the chat tells you what it is doing. After 30 minutes, the request is abandoned. `/claude stop` cancels it earlier.
+Claude makes several attempts: a build can take several minutes, and the chat tells you what it is doing. After 60 minutes, the request is abandoned. `/claude stop` cancels it earlier.
 
 **"Python was not found"**
 Do step 4 again. If Python is installed elsewhere, give its path in `pythonPath`, with `/` instead of `\`.

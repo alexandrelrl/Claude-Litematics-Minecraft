@@ -2,14 +2,7 @@
 
 Java 1.21.11. What `save()` checks is **static**: connections, range, filters, supports, states at rest, scenarios. It sees neither ticks, nor short pulses, nor the order of updates, nor moving pistons, nor entities. "No known flaw" does not mean "it works".
 
-## Method
-1. Search for at least two Java designs dated for the version. Note the announced rate, the source, the size.
-2. Look for the **mechanism**, not only for a plan: why it works, in which order, what must stay powered or not. Read the wiki source with `https://minecraft.wiki/w/PAGE?action=raw`: it holds block by block plans that a summary drops. Game mechanics pages (piston, block update, random tick) count as much as tutorials.
-   No plan found is the normal case: design the machine yourself from the mechanism. Never ask the player to find or bring a `.litematic`; if they offer one, use it.
-   Designing: write the rules the machine must respect, one per line; place the critical blocks first, then the timing, then the collection; for each block, check what it powers, updates or drags along. Announce the result as designed and not yet tried.
-3. Compute the rate with `rates`, find the bottleneck, widen it, start again.
-4. Declare the reactions with `b.expect`, read the orientations again with the `states` tool.
-5. Deliver with the data sheet and a procedure to try it in creative.
+This guide holds the facts: orientations, rules, rates, statuses. How to design a machine, find why it fails and optimize it is in the `method` guide: read it first.
 
 ## Meaning of `facing`
 | Block | `facing` is |
@@ -107,7 +100,7 @@ These machines depend on the order of updates: the static check proves nothing f
 **Falling blocks (sand, gravel, concrete powder).** A falling block that touches an End portal in the very tick when it lands is copied to the End and also lands. Seen in game for sand landing on a fence next to the portal, shifted by 0.1 block towards it, after a fall of 2.5, 6, 7, 10 or 12 blocks measured from the bottom of the landing space; on a full block, almost never. The machine that lifts the sand back and shifts it has not been designed yet: say so.
 
 ## Measured on a 1.21.11 server
-Trials of December 2026, official server, empty world, no player unless stated, growth sometimes accelerated. The complete farms are in the examples: start from them.
+Trials of December 2026, official server, empty world, no player unless stated, growth sometimes accelerated. The complete farms are in the examples: use one when it is what the player asks for, otherwise read the closest to see how it solves the same function.
 | Machine | Result |
 |---|---|
 | Circuit model | 500 random circuits at rest, then 250 where a lever is flipped (dust, repeaters, comparators, torches, levers, lamps): no difference with the game. They contain no pistons, hoppers, observers or rails |

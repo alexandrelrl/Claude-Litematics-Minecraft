@@ -24,7 +24,7 @@ public final class ClaudeCli {
         public Failure(String message) { super(message); }
     }
 
-    private static final int TIMEOUT_MINUTES = 30;
+    private static final int TIMEOUT_MINUTES = 60;
 
     private final Path workDir;
     private volatile Process process;

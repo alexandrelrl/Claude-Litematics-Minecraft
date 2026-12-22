@@ -145,7 +145,7 @@ public final class ClaudeCraft implements ClientModInitializer {
     /** Adds /claude to the client's command tree, for coloring and completion only. */
     public static <S> void addToTree(CommandDispatcher<S> dispatcher) {
         LiteralArgumentBuilder<S> root = LiteralArgumentBuilder.<S>literal("claude").executes(c -> 1);
-        for (String sub : new String[]{"help", "setup", "new", "stop", "settings", "versions", "revert", "recover"})
+        for (String sub : new String[]{"help", "setup", "new", "stop", "settings", "versions", "revert", "recover", "trials"})
             root.then(LiteralArgumentBuilder.<S>literal(sub).executes(c -> 1));
         choices(root, "model", MODELS);
         choices(root, "effort", EFFORTS);
@@ -185,6 +185,13 @@ public final class ClaudeCraft implements ClientModInitializer {
             else info("No request in progress.");
         } else if (text.equals("settings") || text.equals("model") || text.equals("effort") || text.equals("world")) {
             settings();
+        } else if (text.matches("trials( (accept|off))?")) {
+            try {
+                if (!text.equals("trials")) studio.trials(text.endsWith("accept"));
+                trials();
+            } catch (IOException e) {
+                error("Not saved: " + e.getMessage());
+            }
         } else if (text.matches("model \\S+")) {
             String model = text.substring(6).trim();
             if (!model.matches("[A-Za-z0-9._\\[\\]-]+") || model.startsWith("-")) {
@@ -364,6 +371,7 @@ public final class ClaudeCraft implements ClientModInitializer {
             case "unload" -> "Claude is unloading litematics...";
             case "delete" -> "Claude wants to delete files: it is up to you to confirm.";
             case "restore" -> "Claude is going back to an old version...";
+            case "trial" -> "Claude is trying the machine in a test server...";
             case "states" -> "Claude is checking the orientations...";
             case "view" -> "Claude is examining the litematic...";
             case "compare" -> "Claude is checking the changes...";
@@ -654,9 +662,21 @@ public final class ClaudeCraft implements ClientModInitializer {
         info("/claude new: forget the conversation");
         info("/claude stop: cancel the request in progress");
         info("/claude settings: choose the model, the effort and the world access");
+        info("/claude trials: let Claude try its machines in a test server");
         info("/claude versions: see the versions of a construction");
         info("/claude recover: undo the last deletion of files");
         info("/claude revert [number]: put back the previous version, or another one");
+    }
+
+    private static void trials() {
+        if (studio.trialsEnabled()) {
+            show(gray("[Claude] Trials are on: Claude runs its farms and circuits in a test server before delivering them. ").method_10852(button("turn off", "/claude trials off", false)));
+            return;
+        }
+        info("Claude can try its farms and circuits before delivering them, in a Minecraft server that runs on this PC only, in an empty world. Your worlds are never touched.");
+        info("At the first trial, the mod downloads the official server from Mojang (about 60 MB). A trial uses the processor for one to three minutes, and up to 1 GB of memory per machine.");
+        info("Using the server means that you accept the Minecraft EULA: https://aka.ms/MinecraftEULA");
+        show(gray("[Claude] ").method_10852(button("I accept the EULA, turn on", "/claude trials accept", false)));
     }
 
     private static void setup() {
