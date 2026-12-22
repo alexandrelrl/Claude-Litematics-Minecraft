@@ -25,15 +25,7 @@ public final class ClaudeCli {
         public Failure(String message) { super(message); }
     }
 
-    /** The request was cut at its own deadline: what was delivered before it is still good. */
-    static final class TimeOver extends Failure {
-        TimeOver() { super("Time is over."); }
-    }
-
     private static final int TIMEOUT_MINUTES = 60;
-    /** Seconds allowed for the request in progress; can be shortened while it runs. */
-    private volatile int limit;
-
     private final Path workDir;
     private volatile Process process;
     private volatile boolean cancelled;
@@ -133,11 +125,6 @@ public final class ClaudeCli {
         return interpret(run(cmd, prompt, onTool, TIMEOUT_MINUTES * 60), true);
     }
 
-    /** Shortens the request in progress; the seconds count from its start. */
-    void limit(int seconds) {
-        limit = Math.min(limit, seconds);
-    }
-
     /** A short question outside the conversation, without any tool. */
     public String once(String prompt, String systemPrompt, String executable, String model, int seconds)
             throws IOException, InterruptedException, Failure {
@@ -157,7 +144,6 @@ public final class ClaudeCli {
         ProcessBuilder builder = new ProcessBuilder(cmd).directory(workDir.toFile());
         builder.environment().put("ENABLE_TOOL_SEARCH", "false"); // every Studio tool is visible from the start
         builder.environment().put("MCP_TOOL_TIMEOUT", "240000");
-        limit = seconds;
         Process p = builder.start();
         process = p;
         try {
@@ -169,11 +155,8 @@ public final class ClaudeCli {
             } catch (IOException ignored) {
                 // The process ended early; its output says why.
             }
-            long start = System.nanoTime();
-            while (!p.waitFor(1, TimeUnit.SECONDS)) {
-                if (System.nanoTime() - start < limit * 1_000_000_000L) continue;
+            if (!p.waitFor(seconds, TimeUnit.SECONDS)) {
                 kill(p);
-                if (limit < seconds) throw new TimeOver();
                 throw new Failure("No answer after " + (seconds < 120 ? seconds + " seconds." : seconds / 60 + " minutes."));
             }
             if (cancelled) throw new Failure("Request cancelled.");

@@ -149,9 +149,9 @@ final class Progress {
         return (int) (((running ? System.currentTimeMillis() : end) - start) / 1000);
     }
 
-    /** Longest time left, or -1 when the request has no short limit. */
-    static int secondsLeft() {
-        return running && machine ? Math.max(0, ClaudeCraft.MACHINE_SECONDS - seconds()) : -1;
+    /** Whether the last request has something to show: the menu keeps it after the popup is gone. */
+    static boolean any() {
+        return visible;
     }
 
     static boolean running() { return running; }

@@ -7,7 +7,7 @@ import net.minecraft.class_332;
 import java.util.List;
 import java.util.Locale;
 
-/** Draws the progress of the request at the top right of the screen. Game's thread only. */
+/** Draws the progress of the request: the dashboard of the menu, and the optional popup over the game. Game's thread only. */
 public final class Popup {
     static final List<String> MODES = List.of("detailed", "compact", "bar", "off");
     private static final int WIDTH = 158, BAR_WIDTH = 124, PAD = 6, LINE = 11, BUTTON = 11;
@@ -29,43 +29,64 @@ public final class Popup {
 
     public static void draw(class_332 g) {
         class_310 mc = class_310.method_1551();
-        // The chat menu shows the progress itself.
-        if (!shown() || mc.field_1690.field_1842 || mc.field_1755 instanceof ChatScreen || mc.field_1755 instanceof ViewScreen) {
+        if (mc.field_1755 instanceof ChatScreen) return; // the menu draws its dashboard itself
+        if (!shown() || mc.field_1690.field_1842 || mc.field_1755 instanceof ViewScreen) {
             forget();
             return;
         }
         String mode = ClaudeCraft.popup();
         boolean bar = mode.equals("bar"), detailed = mode.equals("detailed");
-        class_327 font = mc.field_1772;
         Progress.Sheet s = Progress.sheet();
         int w = bar ? BAR_WIDTH : WIDTH, x = g.method_51421() - w - 4;
         int y = mc.field_1724.method_6026().isEmpty() ? 4 : 56; // below the icons of the potion effects
         Picture picture = detailed && g.method_51443() - y > 240 ? machine(s) : null;
-        if (picture == null && !detailed) forget();
-        int rows = !detailed ? 0 : (Progress.machine() ? 2 : 0) + (s.size() != null ? 1 : 0) + 3 + (Progress.plan() >= 0 ? 1 : 0);
+        if (picture == null) forget();
+        int rows = detailed ? rows(s) : 0;
         int h = PAD * 2 + 22 + (bar ? 0 : 8 + LINE * 3) + (rows > 0 ? 5 + rows * LINE + (picture != null ? MACHINE_H + 4 : 0) : 0) - 3;
+        frame(g, x, y, w, h);
+        buttonX = x + w - PAD - BUTTON;
+        buttonY = y + PAD - 2;
+        g.method_25294(buttonX, buttonY, buttonX + BUTTON, buttonY + BUTTON, 0xFF000000);
+        g.method_25294(buttonX + 1, buttonY + 1, buttonX + BUTTON - 1, buttonY + BUTTON - 1, 0xFF6B6B6B);
+        g.method_25294(buttonX + 3, buttonY + 5, buttonX + BUTTON - 3, buttonY + 6, WHITE);
+        if (bar) g.method_25294(buttonX + 5, buttonY + 3, buttonX + 6, buttonY + 8, WHITE);
+        content(g, s, x, y, w, BUTTON + 4, mode, picture, picture == null ? 0 : MACHINE_H);
+    }
 
+    /** The dashboard of the menu, in the given space. */
+    static void panel(class_332 g, int x, int y, int w, int h) {
+        Progress.Sheet s = Progress.sheet();
+        // The picture takes the height that the text leaves.
+        int room = h - (PAD * 2 + 22 + 8 + LINE * 3 + 5 + rows(s) * LINE) - 1;
+        Picture picture = room >= 36 ? machine(s) : null;
+        if (picture == null) forget();
+        frame(g, x, y, w, h);
+        content(g, s, x, y, w, 0, "detailed", picture, Math.min(room, MACHINE_H + 40));
+    }
+
+    private static int rows(Progress.Sheet s) {
+        return (Progress.machine() ? 2 : 0) + (s.size() != null ? 1 : 0) + 3 + (Progress.plan() >= 0 ? 1 : 0);
+    }
+
+    private static void frame(class_332 g, int x, int y, int w, int h) {
         g.method_25294(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF000000);
         g.method_25294(x, y, x + w, y + h, 0xFF5B4A8A);
         g.method_25294(x + 1, y + 1, x + w - 1, y + h - 1, 0xF0100C14);
+    }
 
+    private static void content(class_332 g, Progress.Sheet s, int x, int y, int w, int corner, String mode, Picture picture, int pictureHeight) {
+        class_327 font = class_310.method_1551().field_1772;
         int left = x + PAD, right = x + w - PAD, line = y + PAD;
-        buttonX = right - BUTTON;
-        buttonY = line - 2;
-        g.method_25294(buttonX, buttonY, right, buttonY + BUTTON, 0xFF000000);
-        g.method_25294(buttonX + 1, buttonY + 1, right - 1, buttonY + BUTTON - 1, 0xFF6B6B6B);
-        g.method_25294(buttonX + 3, buttonY + 5, right - 3, buttonY + 6, WHITE);
-        if (bar) g.method_25294(buttonX + 5, buttonY + 3, buttonX + 6, buttonY + 8, WHITE);
         int percent = Progress.percent();
         String p = percent + "%";
-        int px = buttonX - 4 - font.method_1727(p);
+        int px = right - corner - font.method_1727(p);
         g.method_51433(font, p, px, line, WHITE, true);
         g.method_51433(font, cut(font, Progress.title(), px - left - 4), left, line, YELLOW, true);
         line += 13;
         g.method_25294(left, line, right, line + 6, 0xFF000000);
         g.method_25294(left + 1, line + 1, right - 1, line + 5, 0xFF2B2B2B);
         g.method_25294(left + 1, line + 1, left + 1 + (right - left - 2) * percent / 100, line + 5, 0xFF58C94B);
-        if (bar) return;
+        if (mode.equals("bar")) return;
 
         line += 9;
         String[] phases = Progress.phases();
@@ -81,16 +102,15 @@ public final class Popup {
         line += LINE;
         g.method_51433(font, cut(font, Progress.step(), right - left), left, line, WHITE, true);
         line += LINE;
-        int rest = Progress.secondsLeft();
-        row(g, font, left, right, line, time(Progress.seconds()), rest < 0 ? "" : time(rest) + " left at most", GRAY);
+        row(g, font, left, right, line, "Time", time(Progress.seconds()), WHITE);
         line += LINE;
-        if (!detailed) return;
+        if (!mode.equals("detailed")) return;
 
         g.method_25294(left, line, right, line + 1, 0xFF3A3346);
         line += 5;
         if (picture != null) {
-            picture.draw(g, left, line, right - left, MACHINE_H);
-            line += MACHINE_H + 4;
+            picture.draw(g, left, line, right - left, pictureHeight);
+            line += pictureHeight + 4;
         }
         if (Progress.machine()) {
             String gain = s.rate() > s.first() && s.first() > 0 ? " (+" + Math.round(100.0 * (s.rate() - s.first()) / s.first()) + "%)" : "";
@@ -125,8 +145,7 @@ public final class Popup {
 
     /** One line for the title bar of the chat menu. */
     static String brief() {
-        int rest = Progress.secondsLeft();
-        return Progress.percent() + "%  " + Progress.step() + (rest < 0 ? "" : ", " + time(rest) + " left at most");
+        return Progress.percent() + "%  " + Progress.step() + ", " + time(Progress.seconds());
     }
 
     private static String time(int seconds) {
@@ -146,7 +165,7 @@ public final class Popup {
         return machine;
     }
 
-    private static void forget() {
+    static void forget() {
         if (machine != null) machine.release();
         machine = null;
     }

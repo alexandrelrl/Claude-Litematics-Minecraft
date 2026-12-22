@@ -28,6 +28,8 @@ import java.util.concurrent.Executors;
 /** The chat with Claude in a window: same conversation as /claude, without its length limit, with pictures and 3D previews. */
 final class ChatScreen extends class_437 {
     private static final int LINE = 10, INPUT = 52, THUMB = 26;
+    /** Width of the dashboard, and the least the conversation keeps beside it. */
+    private static final int PANEL = 158, CHAT = 250;
     private static final int[] BAR = {0xFF6EA8FE, 0xFFD97757, 0xFF5A606C, 0xFFE5484D};
     private static final int[] COLOR = {0xFFFFFFFF, 0xFFFFFFFF, 0xFFA3A9B5, 0xFFFF8A8A};
 
@@ -64,7 +66,9 @@ final class ChatScreen extends class_437 {
     }
 
     private class_7529 input;
-    private class_4185 send, stop, fresh, first;
+    private class_4185 send, stop, fresh, first, board;
+    /** Whether the dashboard was beside the conversation when the widgets were placed. */
+    private boolean panel;
     private int left, right, top, bottom;
     private List<Block> blocks = List.of();
     /** Height of the 3D cards: they must fit whole in a small window. */
@@ -89,9 +93,12 @@ final class ChatScreen extends class_437 {
 
     @Override
     protected void method_25426() { // init
-        int w = Math.min(field_22789 - 12, 560);
+        panel = panelFits();
+        int w = Math.min(field_22789 - 12, panel ? 560 + PANEL + 4 : 560);
         left = (field_22789 - w) / 2;
-        right = left + w;
+        int end = left + w; // the title bar spans the dashboard too
+        right = panel ? end - PANEL - 4 : end;
+        w = right - left;
         top = 26;
         int row = field_22790 - 24;
         input = class_7529.method_71507().method_71508(left).method_71512(row - INPUT - 3)
@@ -110,12 +117,20 @@ final class ChatScreen extends class_437 {
         label();
         send = button("Send", right - 60, row, 60, null, this::send);
 
-        int x = right - 20;
+        int x = end - 20;
         button("x", x, 3, 20, "Close", this::method_25419);
         fresh = button("New", x -= 40, 3, 37, "Forget the conversation", () -> ClaudeCraft.onCommand("claude new"));
         button("Settings", x -= 57, 3, 54, "Model, effort and world access", () -> ClaudeCraft.onCommand("claude settings"));
         stop = button("Stop", x - 40, 3, 37, "Cancel the request in progress", () -> ClaudeCraft.onCommand("claude stop"));
+        board = button("Dashboard", x - 40 - 65, 3, 62, "Show or hide the progress of the last request", () -> {
+            ClaudeCraft.toggleDashboard();
+            method_41843(); // the widgets are placed again
+        });
         laidOut = -1;
+    }
+
+    private boolean panelFits() {
+        return ClaudeCraft.dashboard() && Progress.any() && field_22789 - 12 - PANEL - 4 >= CHAT;
     }
 
     private class_4185 button(String label, int x, int y, int w, String tip, Runnable action) {
@@ -233,7 +248,9 @@ final class ChatScreen extends class_437 {
 
     @Override
     public void method_25394(class_332 g, int mouseX, int mouseY, float delta) { // render
+        if (panel != panelFits()) method_41843(); // a first creation makes room for its dashboard
         boolean busy = ClaudeCraft.busy();
+        board.field_22764 = Progress.any();
         stop.field_22764 = busy;
         fresh.field_22763 = !busy;
         List<Pending> files = List.copyOf(FILES);
@@ -241,7 +258,7 @@ final class ChatScreen extends class_437 {
 
         g.method_25303(field_22793, "Claude", left, 9, 0xFFD97757);
         if (busy && Progress.visible()) {
-            int from = left + 42, to = stop.method_46426() - 6;
+            int from = left + 42, to = board.method_46426() - 6;
             g.method_25303(field_22793, Popup.cut(field_22793, Popup.brief(), to - from), from, 5, 0xFFA3A9B5);
             g.method_25294(from, 17, to, 19, 0xFF2A2F39);
             g.method_25294(from, 17, from + (to - from) * Progress.percent() / 100, 19, 0xFF58C94B);
@@ -312,6 +329,8 @@ final class ChatScreen extends class_437 {
         for (Picture p : drawn.keySet()) if (!now.containsKey(p)) p.release();
         drawn.clear();
         drawn.putAll(now);
+        if (panel) Popup.panel(g, right + 4, top, PANEL, field_22790 - top - 4);
+        else Popup.forget();
         super.method_25394(g, mouseX, mouseY, delta);
     }
 
@@ -436,6 +455,7 @@ final class ChatScreen extends class_437 {
     public void method_25432() { // removed
         for (Picture p : drawn.keySet()) p.release();
         drawn.clear();
+        Popup.forget();
         held = null;
     }
 

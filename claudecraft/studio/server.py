@@ -9,7 +9,6 @@ import re
 import shutil
 import subprocess
 import sys
-import time
 import unicodedata
 from pathlib import Path
 
@@ -21,12 +20,11 @@ from litebuild import Build, audit, blocks, redstone, render, world  # noqa: E40
 WORKSHOP, LITEMATICS, IMAGES = (Path(p).resolve() for p in sys.argv[1:4])
 CAPTURES, BRIDGE = WORKSHOP / "_captures", WORKSHOP.parent / "bridge.json"
 TIMEOUT = 180
-START, LIMIT = time.monotonic(), 600      # a request about a machine is cut at LIMIT seconds by the mod
-machine = False                         # whether this request is about a machine
-GUIDES = {"api": "references/api.md", "method": "references/method.md", "redstone": "references/redstone.md", "composition": "references/composition.md", "styles": "references/styles.md",
+GUIDES = {"api": "references/api.md", "method": "references/method.md", "redstone": "references/redstone.md", "catalog": "references/catalog.md", "composition": "references/composition.md", "styles": "references/styles.md",
           "organic": "references/organic.md", "pixelart-3d": "references/pixelart-3d.md",
           "example-house": "examples/medieval_house.py", "example-tower": "examples/cyberpunk_tower.py", "example-dragon": "examples/dragon_island.py",
-          "example-mob-farm": "examples/mob_farm.py", "example-iron-farm": "examples/iron_farm.py", "example-plant-farm": "examples/plant_farm.py",
+          "example-mob-farm": "examples/mob_farm.py", "example-creeper-farm": "examples/creeper_farm.py", "example-slime-farm": "examples/slime_farm.py",
+          "example-villager-breeder": "examples/villager_breeder.py", "example-iron-farm": "examples/iron_farm.py", "example-plant-farm": "examples/plant_farm.py",
           "example-wool-farm": "examples/wool_farm.py", "example-chicken-farm": "examples/chicken_farm.py", "example-honey-farm": "examples/honey_farm.py",
           "example-gold-farm": "examples/gold_farm.py", "example-crop-farm": "examples/crop_farm.py",
           "example-tnt-duper": "examples/tnt_duper.py", "example-item-duper": "examples/item_duper.py"}
@@ -267,34 +265,9 @@ def colors(colors, count=6, families=None):
     return "\n".join(f"{c}: " + ", ".join(blocks.nearest(blocks.color_of(c), count, families)) for c in colors)
 
 
-def clock():
-    """Time since the request started: this server starts with it."""
-    s = int(time.monotonic() - START)
-    return f"{s // 60}:{s % 60:02d}"
-
-
-def left():
-    return LIMIT - (time.monotonic() - START)
-
-
-def timed(name, content):
-    """Reminds Claude of the time in the answers of the tools, once the request is about a machine."""
-    global machine
-    machine = machine or name == "trial" or "Redstone, farms and duplications" in str(content[0])[:600] or "# Designing a machine" in str(content[0])[:600] or any(c.get("type") == "text" and "Redstone and farms: static check only" in c["text"] for c in content)
-    if not machine or name == "deliver":
-        return content
-    late = (" LATE: deliver the best version you have NOW, without another change." if left() < 150
-            else " Last round: deliver what works, then stop." if left() < 210
-            else " Once a version that works is delivered, use the time until 7:30 to raise its rate." if left() < 420 else "")
-    return content + [{"type": "text", "text": f"[Clock: {clock()} of {LIMIT // 60}:00, then the request is cut and the last version delivered, or shown with preview, is kept.{late}]"}]
-
-
 def trial(names, minutes=20, samples=4, player=None, steps=(), dimension="overworld", biome="plains", y=None, mode="creative"):
     builds = {slug(n): latest(folder(n)) for n in names[:3]}
-    args = dict(minutes=min(max(0, minutes), 1200), samples=min(max(1, samples), 12), player=player, steps=steps, dimension=dimension, biome=biome, y=y, mode=mode,
-                budget=min(trials.BUDGET, left() - 60))
-    if args["budget"] < 25:
-        raise Problem("Not enough time left for a trial: deliver the best version now.")
+    args = dict(minutes=min(max(0, minutes), 1200), samples=min(max(1, samples), 12), player=player, steps=steps, dimension=dimension, biome=biome, y=y, mode=mode)
     text = trials.together(builds, WORKSHOP.parent / "trials", **args)
     measured(text, steps)
     for n in builds:                                                  # what deliver() says about the machine depends on it
@@ -462,7 +435,7 @@ FILES = {"type": "array", "items": FILE, "minItems": 1}
 NAME = S("short, stable name of the construction, e.g. inn")
 TOOLS = [
     (guide, "Reads a Litematica Studio guide. Do it before the first construction: api, then composition and styles (building), "
-            "organic (creature, tree, terrain), pixelart-3d, or method then redstone (circuit, farm, duplication). The example-...-farm and example-...-duper are worked cases.", {"guide": {"type": "string", "enum": list(GUIDES)}}, ["guide"]),
+            "organic (creature, tree, terrain), pixelart-3d, or method then redstone (circuit, farm, duplication), and catalog (which farms exist and their wiki pages). The example-...-farm, example-villager-breeder and example-...-duper are worked cases.", {"guide": {"type": "string", "enum": list(GUIDES)}}, ["guide"]),
     (build, "Saves and runs a complete litebuild Python script, then returns the audit and a sheet of images to examine. "
             "The script ends with b.save(), without a path.", {"name": NAME, "script": S("complete Python code"),
       "replace": {"type": "boolean", "description": "true to rewrite entirely a construction already delivered under this name, at the player's request"}}, ["name", "script"]),
@@ -476,7 +449,7 @@ TOOLS = [
              "not show every orientation.", {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "zone": ZONE}, []),
     (trial, "Runs constructions of the workshop in a real Minecraft server (private, empty void world, thrown away) and reports what happened: items per hour in the "
             "empty chests and barrels, items on the ground, entities and where they are, blocks that broke or moved. This is how a farm or a circuit is proven, and how the "
-            "cause of a failure is found. 20 game minutes take about 10 to 60 real seconds; 90 real seconds at most, start of the server included. The game is 1.21.11: game rules are in snake_case (advance_time), and selectors take no ~ (write execute positioned ~x ~y ~z if entity @e[dx=...,dy=...,dz=...]). Up to 3 variants run at the same time with the same settings, each alone in its own server: nothing is shared between them, not even the mob cap. The lowest corner of the script stands on the corner of a chunk, and its first 32 x 32 blocks are slime chunks (slimes need world Y below 40: give y).",
+            "cause of a failure is found. 20 game minutes take about 10 to 60 real seconds; 200 real seconds at most, start of the server included. The game is 1.21.11: game rules are in snake_case (advance_time), and selectors take no ~ (write execute positioned ~x ~y ~z if entity @e[dx=...,dy=...,dz=...]). Up to 3 variants run at the same time with the same settings, each alone in its own server: nothing is shared between them, not even the mob cap. The lowest corner of the script stands on the corner of a chunk, and its first 32 x 32 blocks are slime chunks (slimes need world Y below 40: give y).",
      {"names": {"type": "array", "items": NAME, "minItems": 1, "maxItems": 3},
       "minutes": {"type": "number", "description": "game minutes to measure after the steps (60 = one hour of play, 20 = one Minecraft day); 0 = steps only"},
       "samples": {"type": "integer", "description": "number of equal parts, to see whether the rate holds; 4 by default"},
@@ -531,7 +504,7 @@ def call(params):
         if not fn:
             raise Problem(f"Unknown tool: {params.get('name')}")
         r = fn(**(params.get("arguments") or {}))
-        return {"content": timed(params["name"], r if isinstance(r, list) else [{"type": "text", "text": r}]), "isError": False}
+        return {"content": r if isinstance(r, list) else [{"type": "text", "text": r}], "isError": False}
     except (Problem, world.WorldError, trials.TrialError) as e:
         text = str(e)
     except (TypeError, ValueError, KeyError, OSError) as e:

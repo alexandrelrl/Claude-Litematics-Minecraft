@@ -60,8 +60,10 @@ public final class ClaudeCraft implements ClientModInitializer {
         boolean worldAccess = true;
         /** Show new builds in Litematica straight away. */
         boolean autoPlace = true;
-        /** Progress popup: detailed, compact, bar or off. */
-        String popup = "detailed";
+        /** Progress popup over the game, outside the menu: detailed, compact, bar or off. */
+        String hud = "off";
+        /** The dashboard of the request is shown beside the conversation in the menu. */
+        boolean dashboard = true;
         /** From the menu, Claude shows a 3D preview and waits before creating a hologram. */
         boolean previewFirst = true;
     }
@@ -69,8 +71,6 @@ public final class ClaudeCraft implements ClientModInitializer {
     private static final String DEFAULT = "default";
     private static final String AUTO = "auto";
     private static final String MEDIUM = "medium";
-    /** Longest request for a machine; the studio shows the same clock to Claude. */
-    static final int MACHINE_SECONDS = 600;
     private static final List<String> MODELS = List.of(AUTO, "fable", "opus", "sonnet", "haiku", DEFAULT);
     private static final List<String> EFFORTS = List.of("low", MEDIUM, "high", "xhigh", "max", DEFAULT);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -117,7 +117,7 @@ public final class ClaudeCraft implements ClientModInitializer {
                 Config loaded = GSON.fromJson(Files.readString(configFile), Config.class);
                 if (loaded != null) config = loaded;
                 if ("defaut".equals(config.model)) config.model = DEFAULT; // before the mod was in English
-                if (!Popup.MODES.contains(config.popup)) config.popup = "detailed";
+                if (!Popup.MODES.contains(config.hud)) config.hud = "off";
                 if ("defaut".equals(config.effort)) config.effort = DEFAULT;
                 if (auto(config.effort)) config.effort = MEDIUM; // Claude used to choose it
             } else {
@@ -209,10 +209,10 @@ public final class ClaudeCraft implements ClientModInitializer {
             }
         } else if (text.equals("popup")) {
             show(gray("[Claude] Progress popup: "));
-            row("Popup", "popup", Popup.MODES, config.popup);
+            row("Popup", "popup", Popup.MODES, config.hud);
         } else if (text.matches("popup (" + String.join("|", Popup.MODES) + ")")) {
             popup(text.substring(6));
-            info("Popup: " + config.popup + ".");
+            info("Popup: " + config.hud + ".");
         } else if (text.matches("model \\S+")) {
             String model = text.substring(6).trim();
             if (!model.matches("[A-Za-z0-9._\\[\\]-]+") || model.startsWith("-")) {
@@ -329,29 +329,16 @@ public final class ClaudeCraft implements ClientModInitializer {
             if (mcp != null) {
                 String[] last = {""};
                 String answer;
-                boolean cut = false;
-                try {
-                    answer = ask(prompt, files, studioInstructions, choice, mcp, (tool, input) -> {
-                        if (machine(tool, input)) cli.limit(MACHINE_SECONDS);
+                answer = ask(prompt, files, studioInstructions, choice, mcp, (tool, input) -> {
                         Progress.tool(tool, input, machine(tool, input));
                         String step = progress(tool);
                         if (step != null && !step.equals(last[0])) info(step);
                         last[0] = step == null ? last[0] : step;
                     });
-                } catch (ClaudeCli.TimeOver e) {
-                    answer = "";
-                    cut = true;
-                }
                 notes.clear();
                 Studio.Delivery d = studio.takeDelivery();
                 say(answer.trim());
                 if (d != null || previewed) Progress.delivered();
-                if (cut) {
-                    notes.add("the previous request was cut after 10 minutes" + (d == null ? previewed ? "; the player can approve the last preview" : ", nothing was delivered" : "; the player got the last delivered version of " + d.construction()));
-                    if (d == null && previewed) info("The 10 minutes are over: the last version that was ready is in the menu, in 3D. Approve it there, or ask Claude to improve it.");
-                    else if (d == null) error("The 10 minutes are over and no version was ready. Ask again: Claude can carry on from its last attempt.");
-                    else info("The 10 minutes are over: here is the last version that was ready. Ask Claude to improve it to go further.");
-                }
                 if (d != null) receive(d, text);
                 return;
             }
@@ -392,11 +379,24 @@ public final class ClaudeCraft implements ClientModInitializer {
     }
 
     static String popup() {
-        return config.popup;
+        return config.hud;
+    }
+
+    static boolean dashboard() {
+        return config.dashboard;
+    }
+
+    static void toggleDashboard() {
+        config.dashboard = !config.dashboard;
+        try {
+            saveConfig();
+        } catch (IOException e) {
+            System.err.println("[ClaudeCraft] dashboard choice not saved: " + e);
+        }
     }
 
     static void popup(String mode) {
-        config.popup = mode;
+        config.hud = mode;
         try {
             saveConfig();
         } catch (IOException e) {
@@ -860,7 +860,7 @@ public final class ClaudeCraft implements ClientModInitializer {
         info("/claude new: forget the conversation");
         info("/claude stop: cancel the request in progress");
         info("/claude settings: choose the model, the effort and the world access");
-        info("/claude popup: choose how the progress popup looks");
+        info("/claude popup: also show the progress over the game, outside the menu");
         info("/claude trials: let Claude try its machines in a test server");
         info("/claude versions: see the versions of a construction");
         info("/claude recover: undo the last deletion of files");

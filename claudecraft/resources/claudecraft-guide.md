@@ -84,7 +84,7 @@ In the previews, chests, beds, signs, banners and heads are drawn as plain boxes
 | `/claude model <name>` | change the model: `auto`, `fable`, `opus`, `sonnet`, `haiku`, `default` or a full name. Depending on your plan, `fable` may require usage credits |
 | `/claude effort <level>` | change the effort: `low`, `medium`, `high`, `xhigh`, `max` or `default` |
 | `/claude world <yes or no>` | let Claude see the blocks loaded around you, or not |
-| `/claude popup <mode>` | progress popup: `detailed`, `compact`, `bar` or `off` |
+| `/claude popup <mode>` | progress over the game: `detailed`, `compact`, `bar` or `off` |
 | `/claude trials` | let Claude try its farms and circuits in a test server, or not |
 | `/claude versions [name]` | versions of a construction, with a button to go back to each |
 | `/claude revert [name] [number]` | put back the previous version, or another one |
@@ -115,14 +115,13 @@ Examples:
 - Its scripts and check images stay in `config/claudecraft/workshop`.
 - For redstone, farms and duplications, Claude works out the mechanism, searches the Internet for what it is not sure of, designs the machine and computes its ceiling. If you turn trials on, it then runs it in a test server, looks for what fails and improves it: see below. Otherwise, try the machine in a creative world before building it in survival.
 
-## Progress popup
+## Dashboard
 
-While Claude works on a build, a popup at the top right shows the progress, the current step and the time. In detailed mode, it also shows the model turning, its size, the best rate measured, the number of trials, versions and web pages, and the share of your Claude plan already used over 5 hours.
+While Claude works on a build, the menu (J) shows a dashboard beside the conversation: the progress, the current step, the time, the model turning in 3D, its size, the best rate measured, the number of trials, versions and web pages, and the share of your Claude plan already used over 5 hours.
 
-- With the game's chat open, click the minus button to reduce the popup to a simple bar, and the plus button to open it again.
-- In the chat menu, the title bar shows the progress instead.
-- The percentage is an estimate made from the steps already done: Claude does not know it either. It never goes back, and only reaches 100 % when the build is delivered.
-- `/claude popup off` hides it.
+- The "Dashboard" button of the menu hides or shows it. In a narrow window, the progress stays in the title bar only.
+- `/claude popup detailed`, `compact` or `bar` also shows the progress over the game, outside the menu. With the game's chat open, the minus and plus buttons reduce and open it.
+- `/claude popup off`, the default, hides it.
 
 ## Trials in game
 
@@ -130,9 +129,9 @@ While Claude works on a build, a popup at the top right shows the progress, the 
 
 - You must accept the Minecraft EULA, with the button of `/claude trials`. `/claude trials off` turns trials off.
 - The first trial downloads the server from Mojang (about 60 MB) into `config/claudecraft/trials`.
-- Each trial lasts a minute and a half at most and uses the processor. Up to three variants run together, with up to 1 GB of memory each.
+- Each trial lasts one to three minutes at most and uses the processor. Up to three variants run together, with up to 1 GB of memory each.
 - The measured rate is that of an empty world: with unlit caves around, a mob farm gives less.
-- A farm, a circuit or a duplication takes 10 minutes at most. When the time is over, you get the last version that was ready, as a hologram or, with "Preview first", as a 3D preview to approve. To go further, ask Claude to improve it: that starts another 10 minutes.
+- A new farm can take 10 to 50 minutes, and uses more of your Claude plan than a building.
 
 ## Choice of model and effort
 
@@ -183,7 +182,7 @@ In game: `/claude settings`. A change applies from the next request on. Everythi
 | `model` | `auto` or empty = chosen for each creation; `default` = your account's; otherwise, the model to always use |
 | `effort` | effort of every request, `medium` at first; `default` = the default one of Claude Code |
 | `worldAccess` | `true` = Claude can see the loaded blocks and your position |
-| `popup` | progress popup: `detailed`, `compact`, `bar` or `off` |
+| `popup` | progress over the game: `detailed`, `compact`, `bar` or `off` |
 | `autoPlace` | `true` = show the hologram automatically |
 | `previewFirst` | `true` = from the chat menu, show a 3D preview and wait for your approval |
 
@@ -196,7 +195,7 @@ The installation is not finished. Do step 2 again and leave the window open unti
 Do step 3 again.
 
 **The answer takes a long time**
-Claude makes several attempts: a build can take several minutes, and the chat tells you what it is doing. A farm or a circuit stops at 10 minutes, any other request at 60. `/claude stop` cancels it earlier.
+Claude makes several attempts: a build can take several minutes, and the chat tells you what it is doing. After 60 minutes, the request is abandoned. `/claude stop` cancels it earlier.
 
 **"Python was not found"**
 Do step 4 again. If Python is installed elsewhere, give its path in `pythonPath`, with `/` instead of `\`.

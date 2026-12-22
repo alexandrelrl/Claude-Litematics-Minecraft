@@ -21,7 +21,7 @@ from pathlib import Path
 
 VERSION, PROTOCOL = "1.21.11", 774
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
-BUDGET = 90                     # real seconds for one trial: a whole farm has ten minutes
+BUDGET = 200                    # real seconds for one trial, below the timeout of the tool
 COMMANDS = {"attribute", "clone", "damage", "data", "difficulty", "effect", "enchant", "execute", "fill", "gamerule", "give", "item", "kill", "loot", "particle", "place", "raid",
             "random", "ride", "rotate", "scoreboard", "setblock", "spreadplayers", "summon", "tag", "team", "time", "tp", "use", "weather", "xp"}
 STORES = {"chest", "barrel", "trapped_chest"}
@@ -251,8 +251,7 @@ class Server:
 
 
 class Trial:
-    def __init__(s, build, folder, slot=0, steps=(), minutes=20, samples=4, player=None, dimension="overworld", biome="plains", y=None, mode="creative", budget=BUDGET):
-        s.budget = budget
+    def __init__(s, build, folder, slot=0, steps=(), minutes=20, samples=4, player=None, dimension="overworld", biome="plains", y=None, mode="creative"):
         s.b, s.folder, s.slot, s.steps, s.minutes, s.samples = build, folder, slot, steps, minutes, samples
         s.spot, s.dimension, s.biome, s.y, s.mode, s.out = player, dimension, biome, y, mode, []
 
@@ -272,7 +271,7 @@ class Trial:
         with STARTING:                                                # the first start unpacks the libraries
             jar = fetch(s.folder)
             start = time.time()
-            s.srv = Server(s.folder, conf["java"], jar, s.slot, start + s.budget, "minecraft:" + s.biome.replace("minecraft:", ""), 8)
+            s.srv = Server(s.folder, conf["java"], jar, s.slot, start + BUDGET, "minecraft:" + s.biome.replace("minecraft:", ""), 8)
             try:
                 s.srv.wait(r"Done \(")
             except BaseException as e:
@@ -283,7 +282,7 @@ class Trial:
             s.play()
             s.measure()
         except TimeoutError:
-            s.out.append(f"STOPPED: {s.budget:.0f} real seconds are over. Ask for fewer minutes, fewer steps, or a smaller machine.")
+            s.out.append(f"STOPPED: {BUDGET} real seconds are over. Ask for fewer minutes, fewer steps, or a smaller machine.")
         finally:
             s.srv.close()
         return "\n".join(s.out)[:14000]

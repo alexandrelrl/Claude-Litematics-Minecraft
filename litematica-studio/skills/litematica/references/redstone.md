@@ -70,6 +70,7 @@ b.farm(rate="210/h computed, 64 plants, loaded chunks", criterion="rate per bloc
 | Chicken | under lava, a chick burns at birth; use a block above a slab, the adults suffocate; see `chicken_farm.py` | hens |
 | Honey | bees leave through any opening, even above a comparator; see `honey_farm.py` | bees |
 | Farmer villager | he throws his surplus to a villager he sees; see `crop_farm.py` | two villagers |
+| Everything else | the `catalog` guide lists about 110 farms, their needs and their wiki page | |
 | Wither rose, skeleton horse | no working Java design in the latest versions, according to the wiki: say so instead of designing one | |
 
 The mod reads neither the biome, nor the structures, nor the seed: ask for the biome, the coordinates of the structure or the seed before designing a farm that depends on them (slimes, witches, guardians, wither skeletons, raids), or write the condition in the data sheet.
@@ -112,6 +113,9 @@ Trials of December 2026, official server, empty world, no player unless stated, 
 | Same rows, full block instead of the fence | 1.8/h per plant |
 | Lava from dripstone, 576 cauldrons | filling matches 3.1/h per cauldron |
 | Clock with two hoppers, 64 items | period of about 960 ticks |
+| `creeper_farm.py`: gunpowder only, player 28 below | 5 floors: 650/h; 8 floors: 1,174/h (2 runs); 12 floors: 1,612/h (one run of 15 minutes) |
+| `slime_farm.py`: 2 x 2 slime chunks below Y 40 | 4 floors: 2,700/h; 8 floors: 3,900 to 4,200/h (one run of 10 minutes) |
+| `villager_breeder.py`: 6 farmers, 17 x 17 field | about 18 babies/h; 13 x 13 with 4 farmers: 12/h |
 | `mob_farm.py`: 5 dark floors, water flush, 26-block drop, player simulated | 6,204 and 6,338 items/h; 2 floors: 1,700 to 2,100/h |
 | `iron_farm.py`: 3 villagers, zombie behind a shutter | 343, 371 and 393 ingots/h, three runs of 4 days |
 | `plant_farm.py`, bamboo, 8 plants | about 140/h, i.e. the computed growth |
@@ -123,6 +127,14 @@ Trials of December 2026, official server, empty world, no player unless stated, 
 | `crop_farm.py`, one farmer | 350 to 430 carrots/h from day 4 |
 | `tnt_duper.py` | 1 lit TNT per cycle of 36 ticks, machine intact after 55 |
 | `item_duper.py` | 21,600 carpets/h, 3,000 rails/h over 20 minutes |
+
+What made the largest differences in these trials:
+- **Spawn farms: the area sets the rate** as long as the cap is not full. Add floors or modules before touching the clock. A redstone signal only climbs 15 blocks in such a tower: stack modules, each with its own clock.
+- **A faster flush can give less**: while water covers a floor, nothing spawns there.
+- **Keeping only creepers**: a closed trapdoor in the upper half leaves 1.81 blocks. A creeper (1.7) spawns there, not a zombie, skeleton or witch (1.95 and more), nor an enderman. Corridors 2 wide stop spiders. Only about one spawn attempt in five picks a creeper.
+- **Slimes**: the farm must sit on slime chunks (ask for the seed) and below Y 40. The player waits about 30 blocks above the roof. A lit campfire kills them and leaves the items.
+- **Villagers**: beds under a ceiling 2 high and raised above the floor are unreachable, so no baby at all. Sink the beds one block. Babies pass a gap 1 high, adults do not. Food can be the bottleneck: enlarge the field with the number of farmers.
+- **A summoned mob proves the kill and the collection, never the rate**: only natural spawning measures a rate. In `trial`, the first 32 x 32 blocks of the script are slime chunks.
 
 Mistakes made during these trials: an observer that watches the space where a piston head arrives loops forever; a villager does not claim a bed in a room 2 blocks high; glass blocks the view of the zombie; golems spawn on any solid roof nearby, and get caught when they spawn against a wall, but never spawn on glass; a baby zombie slips through a one-block opening.
 
