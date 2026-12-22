@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import unicodedata
 from pathlib import Path
 
@@ -20,6 +21,8 @@ from litebuild import Build, audit, blocks, redstone, render, world  # noqa: E40
 WORKSHOP, LITEMATICS, IMAGES = (Path(p).resolve() for p in sys.argv[1:4])
 CAPTURES, BRIDGE = WORKSHOP / "_captures", WORKSHOP.parent / "bridge.json"
 TIMEOUT = 180
+START, LIMIT = time.monotonic(), 600      # a request about a machine is cut at LIMIT seconds by the mod
+machine = False                         # whether this request is about a machine
 GUIDES = {"api": "references/api.md", "method": "references/method.md", "redstone": "references/redstone.md", "composition": "references/composition.md", "styles": "references/styles.md",
           "organic": "references/organic.md", "pixelart-3d": "references/pixelart-3d.md",
           "example-house": "examples/medieval_house.py", "example-tower": "examples/cyberpunk_tower.py", "example-dragon": "examples/dragon_island.py",
@@ -226,9 +229,34 @@ def colors(colors, count=6, families=None):
     return "\n".join(f"{c}: " + ", ".join(blocks.nearest(blocks.color_of(c), count, families)) for c in colors)
 
 
+def clock():
+    """Time since the request started: this server starts with it."""
+    s = int(time.monotonic() - START)
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def left():
+    return LIMIT - (time.monotonic() - START)
+
+
+def timed(name, content):
+    """Reminds Claude of the time in the answers of the tools, once the request is about a machine."""
+    global machine
+    machine = machine or name == "trial" or "Redstone, farms and duplications" in str(content[0])[:600] or "# Designing a machine" in str(content[0])[:600] or any(c.get("type") == "text" and "Redstone and farms: static check only" in c["text"] for c in content)
+    if not machine or name == "deliver":
+        return content
+    late = (" LATE: deliver the best version you have NOW, without another change." if left() < 150
+            else " Last round: deliver what works, then stop." if left() < 210
+            else " Once a version that works is delivered, use the time until 7:30 to raise its rate." if left() < 420 else "")
+    return content + [{"type": "text", "text": f"[Clock: {clock()} of {LIMIT // 60}:00, then the request is cut and the last delivered version is kept.{late}]"}]
+
+
 def trial(names, minutes=20, samples=4, player=None, steps=(), dimension="overworld", biome="plains", y=None, mode="creative"):
     builds = {slug(n): latest(folder(n)) for n in names[:3]}
-    args = dict(minutes=min(max(0, minutes), 1200), samples=min(max(1, samples), 12), player=player, steps=steps, dimension=dimension, biome=biome, y=y, mode=mode)
+    args = dict(minutes=min(max(0, minutes), 1200), samples=min(max(1, samples), 12), player=player, steps=steps, dimension=dimension, biome=biome, y=y, mode=mode,
+                budget=min(trials.BUDGET, left() - 60))
+    if args["budget"] < 25:
+        raise Problem("Not enough time left for a trial: deliver the best version now.")
     text = trials.together(builds, WORKSHOP.parent / "trials", **args)
     for n in builds:                                                  # what deliver() says about the machine depends on it
         if f"=== {n} ===\nFAILED" not in text:
@@ -386,7 +414,7 @@ TOOLS = [
              "not show every orientation.", {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "zone": ZONE}, []),
     (trial, "Runs constructions of the workshop in a real Minecraft server (private, empty void world, thrown away) and reports what happened: items per hour in the "
             "empty chests and barrels, items on the ground, entities and where they are, blocks that broke or moved. This is how a farm or a circuit is proven, and how the "
-            "cause of a failure is found. 20 game minutes take about 10 to 60 real seconds; 200 real seconds at most. The game is 1.21.11: game rules are in snake_case (advance_time), and selectors take no ~ (write execute positioned ~x ~y ~z if entity @e[dx=...,dy=...,dz=...]). Up to 3 variants run at the same time with the same settings.",
+            "cause of a failure is found. 20 game minutes take about 10 to 60 real seconds; 90 real seconds at most, start of the server included. The game is 1.21.11: game rules are in snake_case (advance_time), and selectors take no ~ (write execute positioned ~x ~y ~z if entity @e[dx=...,dy=...,dz=...]). Up to 3 variants run at the same time with the same settings, each alone in its own server: nothing is shared between them, not even the mob cap. The lowest corner of the script stands on the corner of a chunk, and its first 32 x 32 blocks are slime chunks (slimes need world Y below 40: give y).",
      {"names": {"type": "array", "items": NAME, "minItems": 1, "maxItems": 3},
       "minutes": {"type": "number", "description": "game minutes to measure after the steps (60 = one hour of play, 20 = one Minecraft day); 0 = steps only"},
       "samples": {"type": "integer", "description": "number of equal parts, to see whether the rate holds; 4 by default"},
@@ -426,7 +454,8 @@ TOOLS = [
     (delete, "Deletes files from the litematics folder, with their holograms, if the player answers Yes to the popup the game shows them. All files in a single call. "
              "They go to a trash from which recover brings them back. Only the ones the player has pointed out.", {"files": FILES}, ["files"]),
     (recover, "Undoes a deletion: puts the files back. Without a number, the last one.", {"number": {"type": "integer", "minimum": 1}}, []),
-    (deliver, "Hands the finished construction to the player: the mod installs it in Litematica. Refused if errors remain.", {"name": NAME}, ["name"]),
+    (deliver, "Hands the construction to the player: the mod installs it in Litematica when your answer is complete. Refused if errors remain. "
+              "Can be called again with a better version: the last one counts.", {"name": NAME}, ["name"]),
 ]
 BY_NAME = {f.__name__: f for f, *_ in TOOLS}
 
@@ -438,7 +467,7 @@ def call(params):
         if not fn:
             raise Problem(f"Unknown tool: {params.get('name')}")
         r = fn(**(params.get("arguments") or {}))
-        return {"content": r if isinstance(r, list) else [{"type": "text", "text": r}], "isError": False}
+        return {"content": timed(params["name"], r if isinstance(r, list) else [{"type": "text", "text": r}]), "isError": False}
     except (Problem, world.WorldError, trials.TrialError) as e:
         text = str(e)
     except (TypeError, ValueError, KeyError, OSError) as e:

@@ -65,6 +65,8 @@ public final class ClaudeCraft implements ClientModInitializer {
     private static final String DEFAULT = "default";
     private static final String AUTO = "auto";
     private static final String MEDIUM = "medium";
+    /** Longest request for a machine; the studio shows the same clock to Claude. */
+    private static final int MACHINE_SECONDS = 600;
     private static final List<String> MODELS = List.of(AUTO, "fable", "opus", "sonnet", "haiku", DEFAULT);
     private static final List<String> EFFORTS = List.of("low", MEDIUM, "high", "xhigh", "max", DEFAULT);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -268,14 +270,27 @@ public final class ClaudeCraft implements ClientModInitializer {
             Choice choice = choose(text);
             if (mcp != null) {
                 String[] last = {""};
-                String answer = ask(prompt, studioInstructions, choice, mcp, (tool, input) -> {
-                    String step = progress(tool);
-                    if (step != null && !step.equals(last[0])) info(step);
-                    last[0] = step == null ? last[0] : step;
-                });
+                String answer;
+                boolean cut = false;
+                try {
+                    answer = ask(prompt, studioInstructions, choice, mcp, (tool, input) -> {
+                        if (machine(tool, input)) cli.limit(MACHINE_SECONDS);
+                        String step = progress(tool);
+                        if (step != null && !step.equals(last[0])) info(step);
+                        last[0] = step == null ? last[0] : step;
+                    });
+                } catch (ClaudeCli.TimeOver e) {
+                    answer = "";
+                    cut = true;
+                }
                 notes.clear();
                 Studio.Delivery d = studio.takeDelivery();
                 say(answer.trim());
+                if (cut) {
+                    notes.add("the previous request was cut after 10 minutes" + (d == null ? ", nothing was delivered" : "; the player got the last delivered version of " + d.construction()));
+                    if (d == null) error("The 10 minutes are over and no version was ready. Ask again: Claude can carry on from its last attempt.");
+                    else info("The 10 minutes are over: here is the last version that was ready. Ask Claude to improve it to go further.");
+                }
                 if (d != null) receive(d, text);
                 return;
             }
@@ -356,6 +371,12 @@ public final class ClaudeCraft implements ClientModInitializer {
             lastModel = null;
             return cli.ask(text, system, config.claudePath, "", choice.effort(), mcp, onTool);
         }
+    }
+
+    /** Whether this call shows that the request is about a farm, a circuit or a duplication. */
+    private static boolean machine(String tool, com.google.gson.JsonObject input) {
+        return tool.endsWith("__trial") || tool.endsWith("__guide") && input != null && input.has("guide")
+                && List.of("method", "redstone").contains(input.get("guide").getAsString());
     }
 
     /** What to tell the player while Claude works; null = nothing. */

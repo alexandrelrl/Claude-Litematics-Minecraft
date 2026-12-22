@@ -105,9 +105,9 @@ Examples:
 
 - You must accept the Minecraft EULA, with the button of `/claude trials`. `/claude trials off` turns trials off.
 - The first trial downloads the server from Mojang (about 60 MB) into `config/claudecraft/trials`.
-- Each trial lasts one to three minutes at most and uses the processor. Up to three variants run together, with up to 1 GB of memory each.
+- Each trial lasts a minute and a half at most and uses the processor. Up to three variants run together, with up to 1 GB of memory each.
 - The measured rate is that of an empty world: with unlit caves around, a mob farm gives less.
-- A new farm can take 10 to 50 minutes, and uses more of your Claude plan than a building.
+- A farm, a circuit or a duplication takes 10 minutes at most. When the time is over, you get the last version that was ready. To go further, ask Claude to improve it: that starts another 10 minutes.
 
 ## Choice of model and effort
 
@@ -169,7 +169,7 @@ The installation is not finished. Do step 2 again and leave the window open unti
 Do step 3 again.
 
 **The answer takes a long time**
-Claude makes several attempts: a build can take several minutes, and the chat tells you what it is doing. After 60 minutes, the request is abandoned. `/claude stop` cancels it earlier.
+Claude makes several attempts: a build can take several minutes, and the chat tells you what it is doing. A farm or a circuit stops at 10 minutes, any other request at 60. `/claude stop` cancels it earlier.
 
 **"Python was not found"**
 Do step 4 again. If Python is installed elsewhere, give its path in `pythonPath`, with `/` instead of `\`.

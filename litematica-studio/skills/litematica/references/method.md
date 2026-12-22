@@ -4,6 +4,8 @@ Goal: any farm, circuit or duplication, including those nobody described to you.
 
 A machine is right when it **ran** and you know **what limits it**. It is rarely right the first time. The machines of the examples were wrong once or more, and each time watching the game, not thinking harder, showed why.
 
+**Time counts.** The player waits in front of the screen. In ClaudeCraft you have 10 minutes in all: a machine that works and is delivered at minute 5, then improved, beats a perfect one that never arrives. The steps below are an order, not a checklist to fill: when a step is obvious, take one line for it and go on. Think with trials, not on paper.
+
 ## 1. Understand: from the product back to the event
 Write this chain before any block, one line each:
 1. **Product**: which item, from which event (a mob dies and how, a block grows, an animal does something, a villager acts, a block breaks).
