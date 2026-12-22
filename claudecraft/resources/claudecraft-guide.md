@@ -96,7 +96,7 @@ Examples:
 - It can start from a litematic of your `schematics` folder. The original is not changed.
 - To convert a picture or a 3D model (PNG, JPG, OBJ, STL, GLB), drop the file into `config/claudecraft/images`.
 - Its scripts and check images stay in `config/claudecraft/workshop`.
-- For redstone, farms and duplications, Claude searches the Internet for designs, compares several of them and computes a theoretical rate. The mod then checks the connections, the signal range, the filters, the supports and the expected reactions. Nothing runs in game before the delivery: try the machine in a creative world before building it in survival.
+- For redstone, farms and duplications, Claude searches the Internet for designs, compares several of them and computes a theoretical rate. The mod then checks the connections, the signal range, the filters, the supports and the expected reactions. When no plan is written down, Claude works out the mechanism and designs the machine. A few farms and the TNT, carpet and rail duplicators were measured on a 1.21.11 server; nothing else runs in game before the delivery: try the machine in a creative world before building it in survival.
 
 ## Choice of model and effort
 

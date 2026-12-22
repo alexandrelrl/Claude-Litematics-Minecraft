@@ -97,11 +97,11 @@ class Redstone(unittest.TestCase):
             self.assertTrue(any("filter" in e for e in report(env["b"])["errors"]))
 
     def test_farm_examples(self):
-        for name in ("mob_farm", "iron_farm", "plant_farm", "wool_farm"):
+        for name in ("mob_farm", "iron_farm", "plant_farm", "wool_farm", "chicken_farm", "honey_farm", "gold_farm", "crop_farm", "tnt_duper", "item_duper"):
             code = (SKILL / f"examples/{name}.py").read_text("utf-8").replace("b.save(OUT)", "")
-            for crop in ("bamboo", "pumpkin", "melon") if name == "plant_farm" else ("",):
+            for crop in {"plant_farm": ("bamboo", "pumpkin", "melon"), "item_duper": ("carpet", "rail")}.get(name, ("",)):
                 env = {"__file__": str(SKILL / f"examples/{name}.py"), "__name__": "example"}
-                exec(code.replace('CROP, L = "bamboo"', f'CROP, L = "{crop}"'), env)
+                exec(code.replace('CROP, L = "bamboo"', f'CROP, L = "{crop}"').replace('KIND = "carpet"  ', f'KIND = "{crop}"  '), env)
                 self.assertEqual(report(env["b"])["errors"], [], name + crop)
 
     def test_dust_on_downward_piston(self):

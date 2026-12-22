@@ -4,7 +4,9 @@ Java 1.21.11. What `save()` checks is **static**: connections, range, filters, s
 
 ## Method
 1. Search for at least two Java designs dated for the version. Note the announced rate, the source, the size.
-2. Exact plan not found as text (frequent: videos, pictures): ask the player for the author's `.litematic` and start from `Build.load`. Otherwise, announce it as a theory.
+2. Look for the **mechanism**, not only for a plan: why it works, in which order, what must stay powered or not. Read the wiki source with `https://minecraft.wiki/w/PAGE?action=raw`: it holds block by block plans that a summary drops. Game mechanics pages (piston, block update, random tick) count as much as tutorials.
+   No plan found is the normal case: design the machine yourself from the mechanism. Never ask the player to find or bring a `.litematic`; if they offer one, use it.
+   Designing: write the rules the machine must respect, one per line; place the critical blocks first, then the timing, then the collection; for each block, check what it powers, updates or drags along. Announce the result as designed and not yet tried.
 3. Compute the rate with `rates`, find the bottleneck, widen it, start again.
 4. Declare the reactions with `b.expect`, read the orientations again with the `states` tool.
 5. Deliver with the data sheet and a procedure to try it in creative.
@@ -65,14 +67,16 @@ b.farm(rate="210/h computed, 64 plants, loaded chunks", criterion="rate per bloc
 | Sugar cane, bamboo, cactus, crops | random ticks in any fully loaded chunk since 1.21.5 (a chunk loader is enough); zero-tick removed in 1.16; on a cactus in the open, a flower took the place of the first growth on about 8 % of the plants, a share that may rise over time; a block next to the growth space prevents it | nothing |
 | Monsters | cap of 70 in single player; spawn between 24 and 128 blocks from the player; caves to light up; see `mob_farm.py` | position of the player |
 | Iron | 3 villagers who have slept and see a zombie, one golem per 30 s at best; ceiling about 480/h per cell; see `iron_farm.py` | villagers, named adult zombie |
-| Gold (piglins) | Nether portals; less experience since 1.21.5; no piglin appeared in the one trial without a player | portals to light, position of the player |
+| Gold (piglins) | Nether portals; less experience since 1.21.5; 0.05 piglin/h per portal block in normal; farther than 32 blocks from the player they stand still, then despawn; see `gold_farm.py` | portals to light, position of the player |
 | Raids | Raid Omen and bottles since 1.21: discard the old farms | village, bottles |
 | Guardians, wither skeletons | only in their structure | monument, fortress |
 | Slimes | slime chunk below Y 40, or swamp | seed of the world |
 | Endermen | End island, remote platform | endermite or another bait |
 | Villagers | workstations, restock twice a day | villagers |
 | Lava | source, dripstone, cauldron | nothing |
-| Chicken cooker | most designs broke from 1.21.6 to 1.21.8 (wiki); a slab under still lava killed the chicks too when tried in 1.21.11 | hens |
+| Chicken | under lava, a chick burns at birth; use a block above a slab, the adults suffocate; see `chicken_farm.py` | hens |
+| Honey | bees leave through any opening, even above a comparator; see `honey_farm.py` | bees |
+| Farmer villager | he throws his surplus to a villager he sees; see `crop_farm.py` | two villagers |
 | Wither rose, skeleton horse | no working Java design in the latest versions, according to the wiki: say so instead of designing one | |
 
 The mod reads neither the biome, nor the structures, nor the seed: ask for the biome, the coordinates of the structure or the seed before designing a farm that depends on them (slimes, witches, guardians, wither skeletons, raids), or write the condition in the data sheet.
@@ -82,12 +86,25 @@ The mod reads neither the biome, nor the structures, nor the seed: ask for the b
 Most servers forbid them. Status in 1.21.11, from a search made in December 2026: to be checked again.
 | Item | Status |
 |---|---|
-| TNT, carpets, rails | not confirmed; the bug that broke them on a 2025 snapshot is marked fixed before 1.21.5 (MC-279326). A TNT duplicator rebuilt from a text produced nothing when tried |
-| Sand and gravity blocks (End portal) | likely, not confirmed |
+| TNT | works, measured: `tnt_duper.py` |
+| Carpets, rails of all four kinds | work, measured: `item_duper.py` |
+| Sand and gravity blocks (End portal) | the mechanism works (seen in game), no complete machine yet |
 | String | fixed in 24w33a, so since 1.21.2 (MC-59471) |
 | Tridents | no source found |
 
-These machines depend on the order of updates: the static check proves nothing for them. Always start from an author's file, never from a description.
+These machines depend on the order of updates: the static check proves nothing for them. Understand the mechanism, build from it, then compare with the shapes below, which ran in game.
+
+**Pushed blocks (TNT, carpets, rails).** The piston first lists the blocks to move, then moves them one by one. A block of the list that breaks or lights in between still arrives: it is duplicated. The trigger is a coral fan (dead, so without water): the slime that holds it moves first, the fan breaks and updates its neighbors.
+- Piston in (0, 1, 0) facing east. Positions of the slime / the fan / the duplicated block, at rest:
+  - TNT: slime (1, 1, 0) (1, 0, 0) / wall fan (1, 1, 1) / TNT (1, 0, 1), powered from (0, 0, 1).
+  - Carpet: slime (1, 1, 0) (1, 2, 0) / wall fan (1, 1, 1) / carpet (1, 2, 1). Taller: one more slime and one more carpet; the other side works too, up to 12 blocks moved.
+  - Rail: slime (1, 1, 0) (2, 1, 0) (1, 1, 1) (2, 1, 1) / fan standing on (2, 2, 0) / rail (2, 2, 1).
+- The TNT must be powered without having been updated, and no longer be powered when it arrives, forward and back. Dust that merely changes direction does not update what it points at: divert it with a target block moved by a second piston.
+- No floor below the TNT, not even the block that holds the dust: it lands there and destroys the machine.
+- Slime tears off glass and stone that touch it: glazed terracotta or obsidian around it.
+- Of 2,800 small shapes tried with TNT, one in five works: if a variant fails, change the position of the fan before giving up.
+
+**Falling blocks (sand, gravel, concrete powder).** A falling block that touches an End portal in the very tick when it lands is copied to the End and also lands. Seen in game for sand landing on a fence next to the portal, shifted by 0.1 block towards it, after a fall of 2.5, 6, 7, 10 or 12 blocks measured from the bottom of the landing space; on a full block, almost never. The machine that lifts the sand back and shifts it has not been designed yet: say so.
 
 ## Measured on a 1.21.11 server
 Trials of December 2026, official server, empty world, no player unless stated, growth sometimes accelerated. The complete farms are in the examples: start from them.
@@ -107,6 +124,12 @@ Trials of December 2026, official server, empty world, no player unless stated, 
 | `plant_farm.py`, bamboo, 8 plants | about 140/h, i.e. the computed growth |
 | `plant_farm.py`, pumpkins, 8 stems | 34/h with a fruit on two sides, 15/h on one side |
 | `wool_farm.py` | 40 to 47/h per sheep |
+| `chicken_farm.py`, 20 hens | 6 to 15 raw chickens/h, 10 on average |
+| `honey_farm.py`, one hive | 18 honeycombs/h, 8 days |
+| `gold_farm.py`, 8 portals of 21 x 21, player simulated | 40 to 150 nuggets/h, 100 on average |
+| `crop_farm.py`, one farmer | 350 to 430 carrots/h from day 4 |
+| `tnt_duper.py` | 1 lit TNT per cycle of 36 ticks, machine intact after 55 |
+| `item_duper.py` | 21,600 carpets/h, 3,000 rails/h over 20 minutes |
 
 Mistakes made during these trials: an observer that watches the space where a piston head arrives loops forever; a villager does not claim a bed in a room 2 blocks high; glass blocks the view of the zombie; golems spawn on any solid roof nearby, and get caught when they spawn against a wall, but never spawn on glass; a baby zombie slips through a one-block opening.
 

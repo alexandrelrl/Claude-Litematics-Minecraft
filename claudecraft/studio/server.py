@@ -23,7 +23,9 @@ GUIDES = {"api": "references/api.md", "redstone": "references/redstone.md", "com
           "organic": "references/organic.md", "pixelart-3d": "references/pixelart-3d.md",
           "example-house": "examples/medieval_house.py", "example-tower": "examples/cyberpunk_tower.py", "example-dragon": "examples/dragon_island.py",
           "example-mob-farm": "examples/mob_farm.py", "example-iron-farm": "examples/iron_farm.py", "example-plant-farm": "examples/plant_farm.py",
-          "example-wool-farm": "examples/wool_farm.py"}
+          "example-wool-farm": "examples/wool_farm.py", "example-chicken-farm": "examples/chicken_farm.py", "example-honey-farm": "examples/honey_farm.py",
+          "example-gold-farm": "examples/gold_farm.py", "example-crop-farm": "examples/crop_farm.py",
+          "example-tnt-duper": "examples/tnt_duper.py", "example-item-duper": "examples/item_duper.py"}
 VIEWS = "iso-SE iso-SW iso-NW iso-NE night-SE night-SW night-NW night-NE south north east west top, or y=12 for a section plan"
 
 
@@ -351,7 +353,7 @@ FILES = {"type": "array", "items": FILE, "minItems": 1}
 NAME = S("short, stable name of the construction, e.g. inn")
 TOOLS = [
     (guide, "Reads a Litematica Studio guide. Do it before the first construction: api, then composition and styles (building), "
-            "organic (creature, tree, terrain), pixelart-3d, or redstone (circuit, farm, duplication), then the example-...-farm closest to the request.", {"guide": {"type": "string", "enum": list(GUIDES)}}, ["guide"]),
+            "organic (creature, tree, terrain), pixelart-3d, or redstone (circuit, farm, duplication), then the example-...-farm or example-...-duper closest to the request.", {"guide": {"type": "string", "enum": list(GUIDES)}}, ["guide"]),
     (build, "Saves and runs a complete litebuild Python script, then returns the audit and a sheet of images to examine. "
             "The script ends with b.save(), without a path.", {"name": NAME, "script": S("complete Python code"),
       "replace": {"type": "boolean", "description": "true to rewrite entirely a construction already delivered under this name, at the player's request"}}, ["name", "script"]),
