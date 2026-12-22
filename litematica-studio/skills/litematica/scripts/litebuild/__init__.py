@@ -1,4 +1,4 @@
-"""litebuild : construire, voir, controler et ecrire des .litematic. Python 3.9+, sans dependance."""
+"""litebuild: build, view, check and write .litematic files. Python 3.9+, no dependency."""
 from . import audit, blocks, geometry, kit, render, voxel
 from .blocks import AIR, BlockError, nearest, ramp, state, suggest, variant
 from .canvas import Build

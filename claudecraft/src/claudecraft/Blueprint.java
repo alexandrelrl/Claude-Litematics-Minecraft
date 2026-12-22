@@ -47,8 +47,8 @@ public final class Blueprint {
     }
 
     private void run(JsonArray ops, int dx, int dy, int dz, int depth) {
-        if (ops == null) throw new IllegalArgumentException("champ \"ops\" manquant");
-        if (depth > 6) throw new IllegalArgumentException("trop de repeat imbriqués");
+        if (ops == null) throw new IllegalArgumentException("missing \"ops\" field");
+        if (depth > 6) throw new IllegalArgumentException("too many nested repeats");
         for (JsonElement e : ops) {
             JsonArray a = e.getAsJsonArray();
             try {
@@ -56,7 +56,7 @@ public final class Blueprint {
             } catch (IndexOutOfBoundsException | NumberFormatException | IllegalStateException
                      | UnsupportedOperationException ex) {
                 String text = a.toString();
-                throw new IllegalArgumentException("opération invalide : "
+                throw new IllegalArgumentException("invalid operation: "
                         + text.substring(0, Math.min(120, text.length())));
             }
         }
@@ -77,12 +77,12 @@ public final class Blueprint {
             case "bed" -> bed(a, dx, dy, dz);
             case "repeat" -> {
                 int count = i(a, 1);
-                if (count > LIMIT) throw new IllegalArgumentException("repeat trop grand");
+                if (count > LIMIT) throw new IllegalArgumentException("repeat is too large");
                 for (int n = 0; n < count; n++) {
                     run(a.get(5).getAsJsonArray(), dx + n * i(a, 2), dy + n * i(a, 3), dz + n * i(a, 4), depth + 1);
                 }
             }
-            default -> problems.add("opération inconnue " + kind);
+            default -> problems.add("unknown operation " + kind);
         }
     }
 
@@ -124,16 +124,16 @@ public final class Blueprint {
     }
 
     private void put(int x, int y, int z, String[] choices) {
-        if (++work > MAX_WORK) throw new IllegalArgumentException("construction trop grande");
+        if (++work > MAX_WORK) throw new IllegalArgumentException("the build is too large");
         if (choices.length == 0) return;
         if (Math.abs(x) > LIMIT || Math.abs(y) > LIMIT || Math.abs(z) > LIMIT)
-            throw new IllegalArgumentException("coordonnées hors limites (" + LIMIT + ")");
+            throw new IllegalArgumentException("coordinates out of bounds (" + LIMIT + ")");
         String state = choices.length == 1 ? choices[0] : choices[Math.floorMod(hash(x, y, z), choices.length)];
         if (state.equals("minecraft:air")) {
             blocks.remove(key(x, y, z));
         } else {
             blocks.put(key(x, y, z), state);
-            if (blocks.size() > MAX_BLOCKS) throw new IllegalArgumentException("construction trop grande");
+            if (blocks.size() > MAX_BLOCKS) throw new IllegalArgumentException("the build is too large");
         }
     }
 
@@ -267,7 +267,7 @@ public final class Blueprint {
                 return;
             }
             for (int x = x1; x <= x2; x++) {
-                // Facing south, left is east; facing north, left is west. Corners stay high towards the centre.
+                // Facing south, left is east; facing north, left is west. Corners stay high towards the center.
                 put(x, y, z1, stairsShape(id, "south", x == x1 ? ",shape=outer_left" : x == x2 ? ",shape=outer_right" : ""));
                 put(x, y, z2, stairsShape(id, "north", x == x1 ? ",shape=outer_right" : x == x2 ? ",shape=outer_left" : ""));
             }
@@ -315,7 +315,7 @@ public final class Blueprint {
     public static int keyY(long k) { return (int) (k >> 42 & 0x1FFFFF) - OFFSET; }
 
     private void computeBounds() {
-        if (blocks.isEmpty()) throw new IllegalArgumentException("la construction est vide");
+        if (blocks.isEmpty()) throw new IllegalArgumentException("the build is empty");
         int x1 = Integer.MAX_VALUE, y1 = x1, z1 = x1, x2 = Integer.MIN_VALUE, y2 = x2, z2 = x2;
         for (long k : blocks.keySet()) {
             x1 = Math.min(x1, keyX(k)); x2 = Math.max(x2, keyX(k));
@@ -324,10 +324,10 @@ public final class Blueprint {
         }
         minX = x1; minY = y1; minZ = z1;
         sizeX = x2 - x1 + 1; sizeY = y2 - y1 + 1; sizeZ = z2 - z1 + 1;
-        if ((long) sizeX * sizeY * sizeZ > 60_000_000L) throw new IllegalArgumentException("construction trop étendue");
+        if ((long) sizeX * sizeY * sizeZ > 60_000_000L) throw new IllegalArgumentException("the build is too spread out");
     }
 
-    // --- Fences, panes, bars and walls join their neighbours, as they would when placed by hand. ---
+    // --- Fences, panes, bars and walls join their neighbors, as they would when placed by hand. ---
 
     private static String id(String state) {
         int bracket = state.indexOf('[');

@@ -46,8 +46,7 @@ import java.util.zip.GZIPOutputStream;
 /**
  * The game as seen by the building tools: a read-only view of the loaded world, and the actions of LitematicaFiles.
  * One JSON question and one JSON answer per connection, on the loopback interface, protected by a token stored in
- * pont.json. It works on servers too, since it reads
- * the chunks the client already has.
+ * bridge.json. It works on servers too, since it reads the chunks the client already has.
  */
 final class WorldBridge {
     private static final int MAX_FOUND = 40_000, MAX_VOLUME = 1_200_000, ABSENT = 0xFFFF;
@@ -66,7 +65,7 @@ final class WorldBridge {
         ServerSocket server = new ServerSocket(0, 8, InetAddress.getLoopbackAddress());
         JsonObject info = new JsonObject();
         info.addProperty("port", server.getLocalPort());
-        info.addProperty("jeton", token);
+        info.addProperty("token", token);
         String content = info.toString();
         Files.createDirectories(file.getParent());
         Files.writeString(file, content);
@@ -89,7 +88,7 @@ final class WorldBridge {
                     // The caller left.
                 }
             }
-        }, "ClaudeCraft monde");
+        }, "ClaudeCraft world");
         t.setDaemon(true);
         t.start();
     }
@@ -101,16 +100,16 @@ final class WorldBridge {
             try {
                 JsonObject q = JsonParser.parseString(line(s.getInputStream())).getAsJsonObject();
                 if (!MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),
-                        q.get("jeton").getAsString().getBytes(StandardCharsets.UTF_8))) return;
+                        q.get("token").getAsString().getBytes(StandardCharsets.UTF_8))) return;
                 String op = q.get("op").getAsString();
-                if (op.equals("supprimer")) answer = LitematicaFiles.confirmDelete(q);
-                else if (!List.of("situer", "chercher", "capturer").contains(op)) answer = onGame(() -> LitematicaFiles.answer(q));
+                if (op.equals("delete")) answer = LitematicaFiles.confirmDelete(q);
+                else if (!List.of("locate", "search", "capture").contains(op)) answer = onGame(() -> LitematicaFiles.answer(q));
                 else if (allowed.getAsBoolean()) answer = answer(q);
-                else throw new Refused("Le joueur a coupé l'accès au monde. Il peut le rétablir avec /claude monde oui");
+                else throw new Refused("The player has turned off the world access. They can turn it back on with /claude world yes");
             } catch (Refused e) {
                 answer = failure(e.getMessage());
             } catch (Exception e) {
-                answer = failure("Question refusée par le jeu : " + e);
+                answer = failure("Question refused by the game: " + e);
             }
             s.getOutputStream().write((answer + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException ignored) {
@@ -122,7 +121,7 @@ final class WorldBridge {
         InputStream in = new BufferedInputStream(raw);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         for (int c; (c = in.read()) >= 0 && c != '\n'; ) {
-            if (out.size() > 65536) throw new IOException("question trop longue");
+            if (out.size() > 65536) throw new IOException("question too long");
             out.write(c);
         }
         return out.toString(StandardCharsets.UTF_8);
@@ -130,16 +129,16 @@ final class WorldBridge {
 
     private static JsonObject failure(String message) {
         JsonObject o = new JsonObject();
-        o.addProperty("erreur", message);
+        o.addProperty("error", message);
         return o;
     }
 
     private static JsonObject answer(JsonObject q) throws Exception {
         return switch (q.get("op").getAsString()) {
-            case "situer" -> onGame(WorldBridge::where);
-            case "chercher" -> onGame(() -> find(q));
-            case "capturer" -> capture(q.getAsJsonArray("zone"));
-            default -> throw new Refused("Opération inconnue.");
+            case "locate" -> onGame(WorldBridge::where);
+            case "search" -> onGame(() -> find(q));
+            case "capture" -> capture(q.getAsJsonArray("zone"));
+            default -> throw new Refused("Unknown operation.");
         };
     }
 
@@ -155,7 +154,7 @@ final class WorldBridge {
 
     private static class_746 player() {
         class_310 mc = class_310.method_1551();
-        if (mc.field_1724 == null || mc.field_1687 == null) throw new Refused("Le joueur n'est dans aucun monde.");
+        if (mc.field_1724 == null || mc.field_1687 == null) throw new Refused("The player is not in any world.");
         return mc.field_1724;
     }
 
@@ -185,26 +184,26 @@ final class WorldBridge {
         JsonObject o = new JsonObject();
         o.addProperty("dimension", dimension());
         o.add("position", array(at.method_10263(), at.method_10264(), at.method_10260()));
-        o.addProperty("regard", p.method_5735().method_15434());
+        o.addProperty("facing", p.method_5735().method_15434());
         class_239 hit = p.method_5745(128, 1, false);
         if (hit instanceof class_3965 b && b.method_17783() != class_239.class_240.field_1333) {
             class_2338 t = b.method_17777();
             JsonObject aim = new JsonObject();
-            aim.addProperty("bloc", name(world.method_8320(t).method_26204()));
+            aim.addProperty("block", name(world.method_8320(t).method_26204()));
             aim.add("position", array(t.method_10263(), t.method_10264(), t.method_10260()));
-            o.add("vise", aim);
+            o.add("aim", aim);
         }
         return o;
     }
 
-    /** One line for the prompt, so that "ici" and "là" mean something; null outside a world. */
+    /** One line for the prompt, so that "here" and "there" mean something; null outside a world. */
     static String context() {
         try {
             JsonObject o = onGame(WorldBridge::where);
-            String s = "dimension " + o.get("dimension").getAsString() + ", joueur en " + o.get("position") + ", regarde vers "
-                    + o.get("regard").getAsString();
-            JsonObject aim = o.getAsJsonObject("vise");
-            return aim == null ? s : s + ", vise " + aim.get("bloc").getAsString() + " en " + aim.get("position");
+            String s = "dimension " + o.get("dimension").getAsString() + ", player at " + o.get("position") + ", facing "
+                    + o.get("facing").getAsString();
+            JsonObject aim = o.getAsJsonObject("aim");
+            return aim == null ? s : s + ", aiming at " + aim.get("block").getAsString() + " at " + aim.get("position");
         } catch (Exception e) {
             return null;
         }
@@ -218,9 +217,9 @@ final class WorldBridge {
         class_746 p = player();
         class_2338 at = p.method_24515();
         class_638 world = class_310.method_1551().field_1687;
-        int radius = Math.max(8, Math.min(512, q.get("rayon").getAsInt()));
+        int radius = Math.max(8, Math.min(512, q.get("radius").getAsInt()));
         StringBuilder regex = new StringBuilder();
-        for (JsonElement e : q.getAsJsonArray("blocs")) {
+        for (JsonElement e : q.getAsJsonArray("blocks")) {
             if (!regex.isEmpty()) regex.append('|');
             regex.append(Pattern.quote(e.getAsString().trim()).replace("*", "\\E.*\\Q"));
         }
@@ -278,11 +277,11 @@ final class WorldBridge {
         }
         JsonObject o = new JsonObject();
         o.addProperty("dimension", dimension());
-        o.add("joueur", array(px, at.method_10264(), pz));
+        o.add("player", array(px, at.method_10264(), pz));
         o.addProperty("chunks", chunks);
-        o.addProperty("tronque", cut);
-        o.addProperty("exclus", hidden[0]);
-        o.add("noms", names);
+        o.addProperty("truncated", cut);
+        o.addProperty("excluded", hidden[0]);
+        o.add("names", names);
         o.add("positions", found);
         return o;
     }
@@ -292,7 +291,7 @@ final class WorldBridge {
     private static JsonObject capture(JsonArray zone) throws Exception {
         int[] v = new int[6];
         for (int i = 0; i < 6; i++) v[i] = zone.get(i).getAsInt();
-        for (int i = 0; i < 3; i++) if (v[i] > v[i + 3]) throw new Refused("Zone inversée.");
+        for (int i = 0; i < 3; i++) if (v[i] > v[i + 3]) throw new Refused("Inverted zone.");
         Copy copy = onGame(() -> copy(v));
         ByteArrayOutputStream packed = new ByteArrayOutputStream();
         try (GZIPOutputStream gz = new GZIPOutputStream(packed)) {
@@ -305,7 +304,7 @@ final class WorldBridge {
         o.addProperty("dimension", copy.dimension);
         o.addProperty("version", "1.21.11");
         o.add("palette", palette);
-        o.addProperty("donnees", Base64.getEncoder().encodeToString(packed.toByteArray()));
+        o.addProperty("data", Base64.getEncoder().encodeToString(packed.toByteArray()));
         return o;
     }
 
@@ -322,9 +321,9 @@ final class WorldBridge {
         class_638 world = class_310.method_1551().field_1687;
         int bottom = world.method_31607(), top = bottom + world.method_31605() - 1;
         int y0 = Math.max(v[1], bottom), y1 = Math.min(v[4], top);
-        if (y0 > y1) throw new Refused("Zone hors du monde : y va de " + bottom + " à " + top + ".");
+        if (y0 > y1) throw new Refused("Zone outside the world: y goes from " + bottom + " to " + top + ".");
         int sx = 1 + v[3] - v[0], sy = 1 + y1 - y0, sz = 1 + v[5] - v[2];
-        if (sx > 4096 || sz > 4096 || (long) sx * sy * sz > MAX_VOLUME) throw new Refused("Zone trop grande, maximum " + MAX_VOLUME + " blocs.");
+        if (sx > 4096 || sz > 4096 || (long) sx * sy * sz > MAX_VOLUME) throw new Refused("Zone too large, maximum " + MAX_VOLUME + " blocks.");
         byte[] data = new byte[2 * sx * sy * sz];
         List<class_2680> palette = new ArrayList<>();
         Map<class_2680, Integer> ids = new IdentityHashMap<>();

@@ -1,6 +1,6 @@
-# Compile ClaudeCraft avec le Java du launcher et les fichiers du profil Modrinth "Litematica".
-# Le profil doit avoir ete lance au moins une fois en 1.21.11.
-# Le moteur et les guides viennent du plugin litematica-studio, le dossier voisin. -Plugin CHEMIN pour en prendre un autre.
+# Compiles ClaudeCraft with the Java of the launcher and the files of the Modrinth profile "Litematica".
+# The profile must have been started at least once in 1.21.11.
+# The engine and the guides come from the litematica-studio plugin, the neighboring folder. -Plugin PATH to use another one.
 param([string]$Plugin)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -20,12 +20,12 @@ $cp += Get-ChildItem "$libs\com\mojang\datafixerupper", "$libs\org\apache\common
 
 if ($Plugin) {
     $skill = "$Plugin\skills\litematica"
-    if (-not (Test-Path "$skill\scripts\litebuild")) { throw "Plugin introuvable : $Plugin" }
+    if (-not (Test-Path "$skill\scripts\litebuild")) { throw "Plugin not found: $Plugin" }
     foreach ($d in 'references', 'examples', 'scripts') {
         if (Test-Path "$root\studio\$d") { Remove-Item -Recurse -Force "$root\studio\$d" }
         Copy-Item "$skill\$d" "$root\studio\$d" -Recurse
     }
-    "Plugin repris. Relire claudecraft-studio.txt si SKILL.md a change."
+    "Plugin copied. Review claudecraft-studio.txt if SKILL.md has changed."
 }
 
 $classes = "$root\build\classes"
@@ -33,14 +33,14 @@ if (Test-Path $classes) { Remove-Item -Recurse -Force $classes }
 New-Item -ItemType Directory -Force $classes | Out-Null
 $src = Get-ChildItem "$root\src" -Recurse -Filter *.java | Select-Object -ExpandProperty FullName
 & "$bin\javac.exe" -proc:none -encoding UTF-8 --release 21 -d $classes -cp ($cp -join ';') $src
-if ($LASTEXITCODE -ne 0) { throw 'Echec de la compilation' }
+if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
 
-# Le moteur du plugin, et la liste de ses fichiers pour que le mod puisse les extraire
+# The engine of the plugin, and the list of its files so that the mod can unpack them
 Get-ChildItem "$root\studio" -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
 Copy-Item "$root\studio" "$classes\studio" -Recurse
 $list = Get-ChildItem "$root\studio" -Recurse -File | ForEach-Object { $_.FullName.Substring("$root\studio\".Length).Replace('\', '/') }
 [IO.File]::WriteAllLines("$classes\studio\index.txt", [string[]]$list)
 
-& "$bin\jar.exe" --create --file "$root\build\claudecraft-1.6.0.jar" -C $classes . -C "$root\resources" .
-if ($LASTEXITCODE -ne 0) { throw 'Echec de la creation du jar' }
-"OK : build\claudecraft-1.6.0.jar"
+& "$bin\jar.exe" --create --file "$root\build\claudecraft-1.21.11.jar" -C $classes . -C "$root\resources" .
+if ($LASTEXITCODE -ne 0) { throw 'Creation of the jar failed' }
+"OK: build\claudecraft-1.21.11.jar"

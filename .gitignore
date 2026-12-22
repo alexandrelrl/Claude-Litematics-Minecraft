@@ -1,9 +1,9 @@
-# Compilation
+# Build output
 claudecraft/build/
 *.jar
 *.zip
 
-# Copies du plugin, refaites par claudecraft/build.ps1
+# Copies of the plugin, made again by claudecraft/build.ps1
 claudecraft/studio/examples/
 claudecraft/studio/references/
 claudecraft/studio/scripts/
@@ -11,7 +11,7 @@ claudecraft/studio/scripts/
 __pycache__/
 *.pyc
 
-# Réglages et accès propres à chaque PC
+# Settings and access specific to each PC
 .claude/settings.local.json
 .env
-pont.json
+bridge.json

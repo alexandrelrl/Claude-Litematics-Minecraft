@@ -1,7 +1,7 @@
-"""Boite a outils : toits, ouvertures, structure, enseignes, arbres, terrain.
+"""Toolbox: roofs, openings, structure, signs, trees, terrain.
 
-Ce sont des pieces de depart parametrables, pas des batiments tout faits : la composition
-(volumes, rythme, asymetrie) reste a la charge de l'auteur du script."""
+These are parametric starting pieces, not ready-made buildings: the composition
+(volumes, rhythm, asymmetry) remains the job of the script's author."""
 import math
 
 from .blocks import AIR, BLOCKS, CW, DIRS, OPP, state, variant
@@ -9,19 +9,19 @@ from .geometry import noise, rand, seed_of
 from .render import _FONT
 
 
-# --- toits ------------------------------------------------------------------
+# --- roofs ------------------------------------------------------------------
 
 def roof(b, x0, z0, x1, z1, y, block, kind="gable", axis="x", pitch=1.0, overhang=1, trim=None, gable=None, ends="both", ridge=None, eaves=True):
-    """Toit sur le rectangle des murs (x0,z0)-(x1,z1), premiere rangee a hauteur y.
+    """Roof over the rectangle of the walls (x0,z0)-(x1,z1), first row at height y.
 
-    kind  : gable (2 pans, faitage le long de `axis`), hip (4 pans), shed (1 pan montant selon +axis)
-    block : bloc plein de la famille (« dark_oak_planks », « deepslate_tiles ») ; escaliers et dalles sont deduits
-    pitch : pente en blocs par bloc (0.5 doux, 1, 2 raide) ou fonction d -> hauteur (toit courbe, mansarde)
-            ex. pagode : lambda d: 0.05*d*d + 0.4*d   ; mansarde : lambda d: min(d*3, 9 + (d-3)*.5)
-    trim  : famille contrastee pour les rives (bords visibles du pignon)
-    ridge : bloc plein de faitage. La valeur renvoyee est la hauteur du faitage : sans ridge c'est une dalle basse,
-            donc un ornement pose une rangee au-dessus flotterait d'un demi-bloc.
-    gable : matiere du triangle de mur sous le toit ; ends="hi"/"lo" n'en fait qu'un (lucarne : le cote cache percerait le grand toit). eaves : corniche d'escaliers renverses sous le debord."""
+    kind  : gable (2 slopes, ridge along `axis`), hip (4 slopes), shed (1 slope rising towards +axis)
+    block : full block of the family ("dark_oak_planks", "deepslate_tiles"); stairs and slabs are deduced
+    pitch : slope in blocks per block (0.5 gentle, 1, 2 steep) or a function d -> height (curved roof, mansard)
+            e.g. pagoda: lambda d: 0.05*d*d + 0.4*d   ; mansard: lambda d: min(d*3, 9 + (d-3)*.5)
+    trim  : contrasting family for the verges (visible edges of the gable)
+    ridge : full block for the ridge. The returned value is the height of the ridge: without ridge it is a bottom slab,
+            so an ornament placed one row above would float by half a block.
+    gable : material of the wall triangle under the roof; ends="hi"/"lo" makes only one (dormer: the hidden side would pierce the main roof). eaves: cornice of upside-down stairs under the overhang."""
     f = pitch if callable(pitch) else (lambda d: pitch * d)
     X0, Z0, X1, Z1 = x0 - overhang, z0 - overhang, x1 + overhang, z1 + overhang
     fam = lambda base: (base, variant(base, "stairs"), variant(base, "slab"))
@@ -44,7 +44,7 @@ def roof(b, x0, z0, x1, z1, y, block, kind="gable", axis="x", pitch=1.0, overhan
             return "east" if x - X0 < X1 - x else "west"
         return "south" if z - Z0 < Z1 - z else "north"
 
-    base = f(overhang)                                  # le toit repose a hauteur y au droit du mur
+    base = f(overhang)                                  # the roof rests at height y right above the wall
     span = (X1 - X0 + 1, Z1 - Z0 + 1)
     span = min(span) if kind == "hip" else span[1 if along_x else 0] if kind == "gable" else 2 * span[0 if along_x else 1]
     peak, paired = (span - 1) // 2, span % 2 == 0 and kind != "shed"
@@ -56,13 +56,13 @@ def roof(b, x0, z0, x1, z1, y, block, kind="gable", axis="x", pitch=1.0, overhan
             full, stair, slab = edge if (rake and trim) else main
             h, up = H(d), uphill(x, z)
             v = DIRS[up]
-            top = d >= peak                                 # faitage
+            top = d >= peak                                 # ridge
             rise = H(d + 1) - h if not top else 0
             lv, half = y + h // 2, h % 2
             if top and ridge and kind != "shed":
                 b.set(x, lv, z, ridge)
             elif top or rise < 2:
-                if top and paired and not half and H(d) - H(d - 1) >= 2:   # deux pans se rejoignent
+                if top and paired and not half and H(d) - H(d - 1) >= 2:   # two slopes meet
                     b.set(x, lv, z, stair, facing=up)
                 else:
                     b.set(x, lv, z, slab, type="top" if half else "bottom")
@@ -84,7 +84,7 @@ def roof(b, x0, z0, x1, z1, y, block, kind="gable", axis="x", pitch=1.0, overhan
 
 
 def cone(b, cx, cz, r, y, h, block, flare=1.0, tip=None):
-    """Toit conique de tour ronde. flare > 1 evase la base (feerique), 1 = droit."""
+    """Conical roof of a round tower. flare > 1 widens the base (fairy-tale look), 1 = straight."""
     stair, slab = variant(block, "stairs"), variant(block, "slab")
     rad = lambda i: r * (1 - i / h) ** flare if i <= h else 0
     R = math.ceil(r)
@@ -108,13 +108,13 @@ def cone(b, cx, cz, r, y, h, block, flare=1.0, tip=None):
     return y + h
 
 
-# --- structure et ouvertures (modules face au sud) ------------------------------
+# --- structure and openings (modules facing south) ----------------------------
 
 def window(b, w=2, h=3, glass="glass_pane", frame="spruce", sill=None, lintel=None, shutters=None, recess=0, box=None, back=None):
-    """Module fenetre. Origine : coin bas gauche de l'ouverture, z=0 = parement du mur, +z = dehors.
-    recess=1 recule la vitre et pose un cadre `frame` derriere le mur : belle ombre, a utiliser si la piece a la place.
-    Sur un mur fin, garder recess=0 et creer le relief avec sill, lintel et shutters. sill/lintel : famille d'escaliers/dalles. shutters : famille de trappes. box : bac a fleurs (feuilles)."""
-    m = b.module("fenetre")
+    """Window module. Origin: bottom left corner of the opening, z=0 = face of the wall, +z = outside.
+    recess=1 sets the glass back and places a `frame` behind the wall: beautiful shadow, use it if the room has space.
+    On a thin wall, keep recess=0 and create the relief with sill, lintel and shutters. sill/lintel: family of stairs/slabs. shutters: family of trapdoors. box: flower box (leaves)."""
+    m = b.module("window")
     if recess:
         full = frame if frame in BLOCKS else frame + "_planks"
         m.fill(-1, -1, -recess, w, h, -recess, full)
@@ -144,8 +144,8 @@ def window(b, w=2, h=3, glass="glass_pane", frame="spruce", sill=None, lintel=No
 
 
 def door(b, block="oak_door", double=False, frame=None, step=None):
-    """Module porte (origine : bas gauche). frame : cadre plein autour ; step : famille du perron."""
-    m = b.module("porte")
+    """Door module (origin: bottom left). frame: full frame around it; step: family of the doorstep."""
+    m = b.module("door")
     w = 2 if double else 1
     for x in range(w):
         m.set(x, 0, 0, block, facing="north", half="lower", hinge="left" if x == 0 else "right")
@@ -163,8 +163,8 @@ def door(b, block="oak_door", double=False, frame=None, step=None):
 
 
 def arch(b, w, h, block, depth=1, kind="round"):
-    """Module arche creuse (origine : bas gauche de l'ouverture). kind : round ou pointed (gothique). Les escaliers adoucissent la courbe."""
-    m = b.module("arche")
+    """Carving arch module (origin: bottom left of the opening). kind: round or pointed (gothic). Stairs soften the curve."""
+    m = b.module("arch")
     st = variant(block, "stairs")
     c = (w - 1) / 2
     r = w / 2
@@ -183,7 +183,7 @@ def arch(b, w, h, block, depth=1, kind="round"):
 
 
 def column(b, x, y0, z, y1, block, base=None, wide=False):
-    """Colonne avec base et chapiteau en escaliers tout autour."""
+    """Column with a base and a capital made of stairs all around."""
     b.fill(x, y0, z, x, y1, z, block)
     s = variant(base or block, "stairs")
     for d, v in DIRS.items():
@@ -194,7 +194,7 @@ def column(b, x, y0, z, y1, block, base=None, wide=False):
 
 
 def cornice(b, x0, z0, x1, z1, y, block, half="top"):
-    """Bandeau d'escaliers en saillie tout autour d'un volume : separe les etages et accroche l'ombre."""
+    """Projecting band of stairs all around a volume: separates the storeys and catches the shadow."""
     s = variant(block, "stairs")
     for x in range(x0 - 1, x1 + 2):
         b.set(x, y, z0 - 1, s, keep=True, facing="south", half=half)
@@ -206,8 +206,8 @@ def cornice(b, x0, z0, x1, z1, y, block, half="top"):
 
 
 def balcony(b, w, d=2, floor="spruce_slab", rail="spruce_fence", support=None):
-    """Module balcon (origine : gauche, au niveau du sol du balcon, z=1 = premiere case hors du mur)."""
-    m = b.module("balcon")
+    """Balcony module (origin: left, at the level of the balcony floor, z=1 = first cell outside the wall)."""
+    m = b.module("balcony")
     for x in range(w):
         for z in range(1, d + 1):
             m.set(x, 0, z, floor, **({"type": "top"} if floor.endswith("_slab") else {}))
@@ -239,8 +239,8 @@ def lamp_post(b, x, y, z, h=4, post="dark_oak_fence", arm="east", lamp="lantern"
 
 
 def text(b, string, block, back=None, vertical=False, pad=1):
-    """Module texte en police 3x5 (enseigne neon). Origine bas gauche, lettres a z=0, fond eventuel a z=-1. vertical empile les lettres."""
-    m = b.module("texte")
+    """Text module in a 3x5 font (neon sign). Origin bottom left, letters at z=0, optional background at z=-1. vertical stacks the letters."""
+    m = b.module("text")
     s = string.upper()
     W, H = (3, 6 * len(s) - 1) if vertical else (4 * len(s) - 1, 5)
     for i, ch in enumerate(s):
@@ -257,8 +257,8 @@ def text(b, string, block, back=None, vertical=False, pad=1):
 # --- nature ---------------------------------------------------------------------
 
 def tree(b, x, y, z, kind="oak", h=9, seed=None, spread=1.0, leaves=None, log=None):
-    """Arbre organique : tronc evase, branches courbes, feuillage en masses irregulieres.
-    kind : oak, birch, spruce, dark_oak, cherry, jungle, acacia, willow (style), dead (sans feuilles)."""
+    """Organic tree: flared trunk, curved branches, foliage in irregular masses.
+    kind: oak, birch, spruce, dark_oak, cherry, jungle, acacia, willow (style), dead (no leaves)."""
     s = seed if seed is not None else seed_of((x, z, kind))
     R = lambda i: rand(i, s, 7, s)
     wood = {"willow": "mangrove", "dead": "pale_oak" if b.mc != "1.21.3" else "oak"}.get(kind, kind)
@@ -308,7 +308,7 @@ def tree(b, x, y, z, kind="oak", h=9, seed=None, spread=1.0, leaves=None, log=No
     mid = (x + lean[0] * .25, y + h * .3, z + lean[1] * .25)
     limb((x, y, z), mid, thick, thick * .85)
     limb(mid, top, thick * .85, .5)
-    if h >= 8:                                     # racines
+    if h >= 8:                                     # roots
         for i in range(4 if h < 14 else 6):
             a = i * math.tau / (4 if h < 14 else 6) + R(20 + i)
             L = thick + .8 + R(30 + i)
@@ -338,8 +338,8 @@ def tree(b, x, y, z, kind="oak", h=9, seed=None, spread=1.0, leaves=None, log=No
 
 
 def terrain(b, x0, z0, x1, z1, y, height=6, scale=18, seed=0, top="grass_block", soil="dirt", rock="stone", mask=None, bottom=None, flat=None):
-    """Relief par bruit. mask(x,z)->0..1 module la hauteur (0 = rien). flat=[(x0,z0,x1,z1,y)] : zones aplanies pour batir, raccordees en douceur.
-    Renvoie {(x,z): hauteur du sol}."""
+    """Relief made of noise. mask(x,z)->0..1 modulates the height (0 = nothing). flat=[(x0,z0,x1,z1,y)]: areas leveled for building, blended smoothly.
+    Returns {(x,z): ground height}."""
     H = {}
     for x in range(min(x0, x1), max(x0, x1) + 1):
         for z in range(min(z0, z1), max(z0, z1) + 1):
@@ -361,7 +361,7 @@ def terrain(b, x0, z0, x1, z1, y, height=6, scale=18, seed=0, top="grass_block",
 
 
 def blob_mask(cx, cz, rx, rz=None, seed=0, soft=.35):
-    """Contour naturel pour terrain() : ellipse aux bords ondulants, hauteur qui s'efface vers le bord."""
+    """Natural outline for terrain(): ellipse with wavy edges, height fading towards the edge."""
     rz = rz or rx
 
     def m(x, z):
@@ -371,7 +371,7 @@ def blob_mask(cx, cz, rx, rz=None, seed=0, soft=.35):
 
 
 def scatter(b, items, density=.12, on=("grass_block",), box=None, seed=0, clump=5):
-    """Seme plantes et details sur le sol libre. items : {"short_grass": 6, "poppy": 1}. clump regroupe en massifs."""
+    """Sows plants and details on free ground. items: {"short_grass": 6, "poppy": 1}. clump groups them into patches."""
     tot = sum(items.values())
     for (x, y, z), st in list(b.solid()):
         if st.name not in on or not b.get(x, y + 1, z).is_air or (box and not (box[0] <= x <= box[2] and box[1] <= z <= box[3])):
@@ -388,7 +388,7 @@ def scatter(b, items, density=.12, on=("grass_block",), box=None, seed=0, clump=
 
 
 def path(b, points, width=2.2, block="dirt_path", seed=0):
-    """Chemin sinueux pose a la surface du sol existant."""
+    """Winding path laid on the surface of the existing ground."""
     from .geometry import spline
     tops = b.tops()
     for px, pz in ((p[0], p[2]) for p in spline([(a, 0, c) for a, c in points])):

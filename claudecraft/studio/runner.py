@@ -1,10 +1,10 @@
-"""Execute un script de construction ecrit par Claude, dans un cadre limite.
+"""Runs a build script written by Claude, within limits.
 
-Usage : python -I -B executer.py SCRIPT SORTIE.litematic DOSSIER_SCHEMATICS DOSSIER_IMAGES DOSSIER_CAPTURES
+Usage: python -I -B runner.py SCRIPT OUTPUT.litematic SCHEMATICS_FOLDER IMAGES_FOLDER CAPTURES_FOLDER
 
-Le script ne dispose que du moteur litebuild et de quelques modules de calcul. Deux barrieres :
-1. l'arbre syntaxique est verifie avant execution (ni attribut interne, ni classe, ni import exterieur) ;
-2. un audit hook refuse les processus, le reseau et les fichiers hors des dossiers prevus.
+The script only gets the litebuild engine and a few computing modules. Two barriers:
+1. the syntax tree is checked before running (no internal attribute, no class, no outside import);
+2. an audit hook refuses processes, network and files outside the intended folders.
 """
 import ast
 import builtins
@@ -38,33 +38,33 @@ BUILTINS = ("abs all any bool callable chr dict divmod enumerate filter float fr
 FRAMES = ("gi_", "cr_", "ag_", "tb_", "f_", "co_", "func_")
 
 
-class Refuse(Exception):
+class Refused(Exception):
     pass
 
 
-# --- 1. verification du code -------------------------------------------------
+# --- 1. code check -----------------------------------------------------------
 def verify(tree):
     def bad(node, why):
-        raise Refuse(f"ligne {getattr(node, 'lineno', '?')} : {why}")
+        raise Refused(f"line {getattr(node, 'lineno', '?')}: {why}")
 
     for n in ast.walk(tree):
         if isinstance(n, (ast.ClassDef, ast.AsyncFunctionDef, ast.Await, ast.AsyncFor, ast.AsyncWith, ast.Global)):
-            bad(n, "classes, async et global ne sont pas disponibles ici")
+            bad(n, "classes, async and global are not available here")
         if type(n).__name__ == "MatchClass":
-            bad(n, "motif de classe non disponible dans match")
+            bad(n, "class patterns are not available in match")
         if isinstance(n, ast.Attribute) and (n.attr.startswith("_") or n.attr.startswith(FRAMES)):
-            bad(n, f"attribut interne « {n.attr} » interdit")
+            bad(n, f'internal attribute "{n.attr}" is forbidden')
         if isinstance(n, ast.Name) and n.id.startswith("__"):
-            bad(n, f"nom interne « {n.id} » interdit")
+            bad(n, f'internal name "{n.id}" is forbidden')
         if isinstance(n, ast.ImportFrom) and n.level:
-            bad(n, "import relatif interdit")
+            bad(n, "relative imports are forbidden")
         if isinstance(n, (ast.Import, ast.ImportFrom)):
             names = [a.name for a in n.names]
             for m in ([n.module] if isinstance(n, ast.ImportFrom) else names):
                 if m not in MODULES:
-                    bad(n, f"module « {m} » indisponible. Modules permis : {', '.join(sorted(MODULES))}")
+                    bad(n, f'module "{m}" is not available. Allowed modules: {", ".join(sorted(MODULES))}')
             if any(a.startswith("_") for a in names):
-                bad(n, "nom interne interdit")
+                bad(n, "internal names are forbidden")
 
 
 def facade(name, source, names):
@@ -76,7 +76,7 @@ def facade(name, source, names):
 
 
 def public(mod):
-    """Fonctions et classes ecrites dans ce module, sans les modules qu'il importe."""
+    """Functions and classes written in this module, without the modules it imports."""
     return [k for k, v in vars(mod).items() if not k.startswith("_") and callable(v) and getattr(v, "__module__", "") == mod.__name__]
 
 
@@ -84,13 +84,13 @@ def inside(name, folder, what):
     root = Path(folder).resolve()
     p = (root / str(name)).resolve()
     if root != p and root not in p.parents:
-        raise ValueError(f"{what} : « {name} » est hors du dossier autorise.")
+        raise ValueError(f'{what}: "{name}" is outside the allowed folder.')
     if not p.is_file():
-        raise ValueError(f"{what} introuvable : « {name} ». L'outil fichiers donne la liste.")
+        raise ValueError(f'{what} not found: "{name}". The files tool lists them.')
     return p
 
 
-# --- 2. barriere a l'execution -----------------------------------------------
+# --- 2. barrier at run time ---------------------------------------------------
 def install_hook(readable, writable):
     norm = lambda p: os.path.normcase(os.path.abspath(p))
     rd = tuple(norm(p) + os.sep for p in readable if p)
@@ -104,7 +104,7 @@ def install_hook(readable, writable):
             return
         if event == "subprocess.Popen" or event == "_winapi.CreateProcess":
             if not state["convert"]:
-                raise PermissionError("Lancement de programme interdit.")
+                raise PermissionError("Starting a program is forbidden.")
         elif event == "open":
             path, mode, flags = (tuple(args) + (None,) * 3)[:3]
             if isinstance(path, int) or path is None:
@@ -115,12 +115,12 @@ def install_hook(readable, writable):
             write = (isinstance(mode, str) and any(c in mode for c in "wax+")) or \
                     (isinstance(flags, int) and flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))
             if not p.startswith(wr if write else rd + wr):
-                raise PermissionError(f"Acces au fichier interdit : {path}")
+                raise PermissionError(f"Access to this file is forbidden: {path}")
         elif event in moving:
             if not all(norm(os.fsdecode(a)).startswith(wr) for a in args if isinstance(a, (str, bytes, os.PathLike))):
-                raise PermissionError("Modification de fichier interdite.")
+                raise PermissionError("Changing this file is forbidden.")
         elif event.startswith(blocked):
-            raise PermissionError(f"Operation interdite : {event}")
+            raise PermissionError(f"Forbidden operation: {event}")
     sys.addaudithook(hook)
 
 
@@ -129,7 +129,7 @@ MODULES = {}
 
 
 def version(folder, n):
-    """Fiche d'une version livree, ecrite par le mod."""
+    """Record of a delivered version, written by the mod."""
     try:
         l = json.loads((folder / "versions" / "index.json").read_text("utf-8"))["versions"]
     except (OSError, ValueError, KeyError):
@@ -137,7 +137,7 @@ def version(folder, n):
     for v in l:
         if v["n"] == n:
             return v
-    raise ValueError(f"Version {n} introuvable. Existantes : {[v['n'] for v in l]}")
+    raise ValueError(f"Version {n} not found. Existing: {[v['n'] for v in l]}")
 
 
 def main(script, out, schematics, images, captures):
@@ -152,23 +152,23 @@ def main(script, out, schematics, images, captures):
         builds.add(self)
 
     def save(self, path=None, preview=True, materials=True, strict=True):
-        """Le chemin est ignore : le mod choisit ou ranger le fichier."""
+        """The path is ignored: the mod decides where the file goes."""
         rep = real_save(self, out)
         lo, _ = self.bounds()
         saved.append(self)
-        out.with_name("rapport.json").write_text(json.dumps({
-            "nom": self.name, "erreurs": rep["errors"], "alertes": rep["warnings"], "taille": list(self.size()),
-            "blocs": rep["stats"]["blocs"], "min": list(lo), "mc": self.mc, "dimension": self.dimension}, ensure_ascii=False), "utf-8")
+        out.with_name("report.json").write_text(json.dumps({
+            "name": self.name, "errors": rep["errors"], "warnings": rep["warnings"], "size": list(self.size()),
+            "blocks": rep["stats"]["blocks"], "min": list(lo), "mc": self.mc, "dimension": self.dimension}, ensure_ascii=False), "utf-8")
         return rep
 
     Build.__init__, Build.save = init, save
-    # save() relit son propre fichier : seul chemin admis hors du dossier des schematics
+    # save() reads its own file back: the only path allowed outside the schematics folder
     def load(name):
-        """« version-3 » : version 3 de cette construction, dans son repere d'origine."""
+        '''"version-3": version 3 of this construction, in its original coordinates.'''
         if isinstance(name, str) and name.startswith("version-") and name[8:].isdigit():
             v = version(out.parent, int(name[8:]))
             b = real_load(out.parent / "versions" / f"v{v['n']}.litematic").move(*v["min"])
-            b.name, b.dimension = v["nom"], v.get("dimension")
+            b.name, b.dimension = v["name"], v.get("dimension")
             return b
         return real_load(out if name == out else inside(name, schematics, "Schematic"))
 
@@ -178,8 +178,8 @@ def main(script, out, schematics, images, captures):
     def with_file(fn):
         @functools.wraps(fn)
         def run(src, *a, **k):
-            src = inside(src, images, "Fichier")
-            state["convert"] = fn is voxel.pixel_art        # un JPEG passe par le convertisseur de Windows
+            src = inside(src, images, "File")
+            state["convert"] = fn is voxel.pixel_art        # a JPEG goes through the Windows converter
             try:
                 return fn(src, *a, **k)
             finally:
@@ -204,7 +204,7 @@ def main(script, out, schematics, images, captures):
 
     def importer(name, globals=None, locals=None, fromlist=(), level=0):
         if name not in MODULES or level:
-            raise ImportError(f"module « {name} » indisponible")
+            raise ImportError(f'module "{name}" is not available')
         return MODULES[name] if fromlist or "." not in name else MODULES[name.split(".")[0]]
 
     tree = ast.parse(source, "build.py")
@@ -221,7 +221,7 @@ def main(script, out, schematics, images, captures):
             except RuntimeError:
                 continue
             if n > MAX_BLOCKS:
-                sys.stdout.write(f"\nARRET : plus de {MAX_BLOCKS} blocs en memoire. Creuser les interieurs ou reduire la taille.\n")
+                sys.stdout.write(f"\nSTOPPED: more than {MAX_BLOCKS} blocks in memory. Hollow out the interiors or reduce the size.\n")
                 sys.stdout.flush()
                 os._exit(3)
     threading.Thread(target=watch, daemon=True).start()
@@ -231,7 +231,7 @@ def main(script, out, schematics, images, captures):
         if not saved:
             mine = [v for k, v in env.items() if isinstance(v, Build) and v.blocks]
             if not mine:
-                raise ValueError("Le script n'a rien construit : creer b = Build(\"Nom\") et finir par b.save().")
+                raise ValueError("The script built nothing: create b = Build(\"Name\") and end with b.save().")
             max(mine, key=lambda b: len(b.blocks)).save()
     finally:
         state["off"] = True
@@ -242,14 +242,14 @@ if __name__ == "__main__":
     canvas._utf8()
     try:
         sys.exit(main(*sys.argv[1:6]))
-    except Refuse as e:
-        print("REFUSE :", e)
+    except Refused as e:
+        print("REFUSED:", e)
         sys.exit(2)
     except SyntaxError as e:
-        print(f"ERREUR DE SYNTAXE ligne {e.lineno} : {e.msg}")
+        print(f"SYNTAX ERROR line {e.lineno}: {e.msg}")
         sys.exit(2)
     except Exception as e:
-        rows = [f"  ligne {f.lineno} ({f.name})" for f in traceback.extract_tb(e.__traceback__) if f.filename == "build.py"]
-        print(f"ERREUR {type(e).__name__} : {e}")
+        rows = [f"  line {f.lineno} ({f.name})" for f in traceback.extract_tb(e.__traceback__) if f.filename == "build.py"]
+        print(f"ERROR {type(e).__name__}: {e}")
         print("\n".join(rows[-6:]))
         sys.exit(2)

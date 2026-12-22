@@ -1,4 +1,4 @@
-"""Build : la construction en cours. x = est, y = haut, z = sud. Une facade regarde le sud par defaut."""
+"""Build: the construction in progress. x = east, y = up, z = south. A facade faces south by default."""
 import contextlib
 import json
 import math
@@ -20,30 +20,30 @@ LITEMATIC_VERSION = 7
 
 
 class Build:
-    def __init__(s, name="Construction", mc=B.DEFAULT_MC, author="Claude", description="", seed=0):
+    def __init__(s, name="Build", mc=B.DEFAULT_MC, author="Claude", description="", seed=0):
         s.name, s.mc, s.author, s.description, s.seed = name, mc, author, description, seed
         B.data_version(mc)
-        s.blocks = {}        # (x, y, z) -> State ; l'air explicite est garde (il creuse lors d'un stamp)
-        s.parts = {}         # (x, y, z) -> nom de partie
-        s.tiles = {}         # (x, y, z) -> NBT de tile entity
+        s.blocks = {}        # (x, y, z) -> State; explicit air is kept (it carves during a stamp)
+        s.parts = {}         # (x, y, z) -> part name
+        s.tiles = {}         # (x, y, z) -> tile entity NBT
         s.entities = []
         s.dirty = set()
         s.explicit = set()
         s.checks = {}
-        s.rev = 0            # change a chaque modification : invalide les caches
+        s.rev = 0            # changes with every modification: invalidates the caches
         s._shell = None
         s._part = None
         s._ok = set()
-        s.terrain = None     # capture du monde (Build en coordonnees absolues), voir site()
-        s.dimension = None   # renseignee = les coordonnees de la construction sont celles du monde
+        s.terrain = None     # world capture (Build in absolute coordinates), see site()
+        s.dimension = None   # set = the coordinates of the build are those of the world
         s.guarded = []
         s.rng = random.Random(seed)
 
-    # --- parties ---------------------------------------------------------
+    # --- parts -----------------------------------------------------------
     @contextlib.contextmanager
     def part(s, name):
-        """Regroupe des blocs sous un nom. Chaque partie a son propre aleatoire :
-        retoucher le toit ne change donc pas la texture des murs."""
+        """Groups blocks under a name. Each part has its own randomness:
+        touching up the roof does not change the texture of the walls."""
         old, rng = s._part, s.rng
         s._part, s.rng = name, random.Random(seed_of(name) + s.seed)
         try:
@@ -51,27 +51,27 @@ class Build:
         finally:
             s._part, s.rng = old, rng
 
-    # --- monde -----------------------------------------------------------
+    # --- world -----------------------------------------------------------
     def site(s, capture):
-        """Ancre la construction dans le monde : a partir de la, ses coordonnees sont celles du jeu (F3).
-        capture : fichier ecrit par world.capture. Renvoie le terrain, un Build en lecture (get, tops, bounds)."""
+        """Anchors the build in the world: from then on, its coordinates are those of the game (F3).
+        capture: file written by world.capture. Returns the terrain, a Build to read from (get, tops, bounds)."""
         from . import world
         s.terrain = world.load(capture)
         s.dimension = s.terrain.dimension
         return s.terrain
 
     def protect(s, x0, y0, z0, x1, y1, z1):
-        """Zone existante a ne pas toucher : y poser un bloc devient une erreur."""
+        """Existing area that must not be touched: placing a block there becomes an error."""
         s.guarded.append((min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1)))
         return s
 
     def around(s, x, y, z):
-        """Bloc de la construction, sinon celui du terrain capture."""
+        """Block of the build, otherwise the one of the captured terrain."""
         st = s.blocks.get((x, y, z), AIR)
         return st if s.terrain is None or not st.is_air else s.terrain.blocks.get((x, y, z), AIR)
 
     def move(s, dx, dy, dz):
-        """Decale toute la construction."""
+        """Shifts the whole build."""
         sh = lambda p: (p[0] + dx, p[1] + dy, p[2] + dz)
         s.blocks = {sh(p): v for p, v in s.blocks.items()}
         s.parts = {sh(p): v for p, v in s.parts.items()}
@@ -83,9 +83,9 @@ class Build:
         s.rev += 1
         return s
 
-    # --- blocs -----------------------------------------------------------
+    # --- blocks ----------------------------------------------------------
     def set(s, x, y, z, block, keep=False, **props):
-        """Pose un bloc. block : nom, "nom[prop=val]", State ou matiere (x,y,z)->bloc. keep=True n'ecrase rien."""
+        """Places a block. block: name, "name[prop=val]", State or material (x,y,z)->block. keep=True overwrites nothing."""
         x, y, z = math.floor(x + .5), math.floor(y + .5), math.floor(z + .5)
         p = (x, y, z)
         if keep and not s.blocks.get(p, AIR).is_air:
@@ -97,7 +97,7 @@ class Build:
         st = state(block, **props)
         if st.name not in s._ok:
             if not B.available(st.name, s.mc):
-                raise BlockError(f"« {st.name} » n'existe pas en {s.mc}. Proches : {', '.join(B.suggest(st.name, s.mc))}")
+                raise BlockError(f'"{st.name}" does not exist in {s.mc}. Close: {", ".join(B.suggest(st.name, s.mc))}')
             s._ok.add(st.name)
         s.blocks[p] = st
         s.rev += 1
@@ -115,11 +115,11 @@ class Build:
         return s.blocks.get((x, y, z), AIR)
 
     def solid(s):
-        """Itere (position, etat) sur les blocs qui ne sont pas de l'air."""
+        """Iterates (position, state) over the blocks that are not air."""
         return ((p, b) for p, b in s.blocks.items() if b.type != "air")
 
     def fill(s, x0, y0, z0, x1, y1, z1, block, keep=False, **props):
-        """Pave plein, bornes incluses."""
+        """Solid box, bounds included."""
         for y in range(min(y0, y1), max(y0, y1) + 1):
             for z in range(min(z0, z1), max(z0, z1) + 1):
                 for x in range(min(x0, x1), max(x0, x1) + 1):
@@ -127,7 +127,7 @@ class Build:
         return s
 
     def walls(s, x0, y0, z0, x1, y1, z1, block, keep=False, **props):
-        """Quatre murs, sans sol ni plafond."""
+        """Four walls, without floor or ceiling."""
         s.fill(x0, y0, z0, x1, y1, z0, block, keep, **props)
         s.fill(x0, y0, z1, x1, y1, z1, block, keep, **props)
         s.fill(x0, y0, z0, x0, y1, z1, block, keep, **props)
@@ -137,7 +137,7 @@ class Build:
         return s.fill(x0, y0, z0, x1, y1, z1, AIR)
 
     def cylinder(s, cx, y0, cz, r, y1, block, hollow=False, keep=False, **props):
-        """Cylindre vertical de rayon r (0.5 accepte) ; hollow = paroi de 1 bloc."""
+        """Vertical cylinder of radius r (0.5 accepted); hollow = shell of 1 block."""
         R = math.ceil(r) + 1
         inside = lambda i, j: (i - cx) ** 2 + (j - cz) ** 2 <= (r + .2) ** 2
         for i in range(math.floor(cx - R), math.ceil(cx + R) + 1):
@@ -153,7 +153,7 @@ class Build:
         return s
 
     def sdf(s, shape, block, keep=False, hollow=0):
-        """Remplit une forme SDF. hollow=2 ne garde qu'une coque de 2 blocs."""
+        """Fills an SDF shape. hollow=2 only keeps a shell of 2 blocks."""
         r = [range(math.floor(a - 1), math.ceil(b + 1) + 1) for a, b in zip(shape.lo, shape.hi)]
         f = shape.f
         for y in r[1]:
@@ -165,7 +165,7 @@ class Build:
         return s
 
     def tube(s, points, radius, block, smooth=True, keep=False):
-        """Tube le long d'une courbe. radius : nombre, (debut, fin) ou fonction t(0..1) -> rayon."""
+        """Tube along a curve. radius: number, (start, end) or function t(0..1) -> radius."""
         pts = spline(points) if smooth and len(points) > 2 else [tuple(a + (b - a) * i / 40 for a, b in zip(p, q)) for p, q in zip(points, points[1:]) for i in range(41)]
         fn = radius if callable(radius) else (lambda t: radius[0] + (radius[1] - radius[0]) * t) if isinstance(radius, (tuple, list)) else (lambda t: radius)
         done = set()
@@ -180,9 +180,9 @@ class Build:
                             s.set(x, y, z, block, keep)
         return s
 
-    # --- retouches ---------------------------------------------------------
+    # --- touch-ups ---------------------------------------------------------
     def replace(s, old, new, box=None, part=None, chance=1.0):
-        """Remplace un bloc (nom, liste ou motif "*_planks") en gardant son orientation si possible."""
+        """Replaces a block (name, list or pattern "*_planks"), keeping its orientation if possible."""
         import fnmatch
         pats = [old] if isinstance(old, str) else list(old)
         n = 0
@@ -202,7 +202,7 @@ class Build:
         return n
 
     def cover(s, top, on=None, below=None, depth=3, part=None):
-        """Recouvre les blocs a ciel ouvert (herbe, neige). below : matiere des `depth` blocs dessous."""
+        """Covers the blocks open to the sky (grass, snow). below: material of the `depth` blocks underneath."""
         tops = [p for p, st in list(s.solid()) if st.opaque and (not on or st.name in on) and (not part or s.parts.get(p) == part)
                 and not s.get(p[0], p[1] + 1, p[2]).opaque]
         for x, y, z in tops:
@@ -215,15 +215,15 @@ class Build:
                 s.parts[(x, y, z)] = own
         return tops
 
-    # --- modules, symetrie -----------------------------------------------------
+    # --- modules, symmetry ---------------------------------------------------
     def module(s, name="module"):
-        """Toile vide de meme version pour dessiner une piece reutilisable (facade tournee vers le sud, +z = dehors)."""
+        """Empty canvas of the same version to draw a reusable piece (facade facing south, +z = outside)."""
         m = Build(name, s.mc, seed=s.seed)
         return m
 
     def stamp(s, other, x, y, z, facing="south", flip=False, keep=False):
-        """Pose un module : son origine (0,0,0) arrive en x,y,z, sa face sud regarde `facing`.
-        L'air explicite du module creuse. flip inverse gauche et droite."""
+        """Places a module: its origin (0,0,0) lands at x,y,z, its south face looks towards `facing`.
+        The explicit air of the module carves. flip swaps left and right."""
         k = _TURN[facing]
         for (a, b, c), st in other.blocks.items():
             if flip:
@@ -244,7 +244,7 @@ class Build:
         return s
 
     def mirror(s, axis="x", at=0.0, part=None):
-        """Copie en miroir : tout bloc du cote < at est duplique de l'autre cote. at peut etre a .5 (largeur paire)."""
+        """Mirror copy: every block on the side < at is duplicated on the other side. at may be a .5 (even width)."""
         i = "xyz".index(axis)
         for p, st in list(s.blocks.items()):
             if p[i] < at and (not part or s.parts.get(p) == part):
@@ -256,7 +256,7 @@ class Build:
         return s
 
     def sign(s, x, y, z, block, lines, color="black", glowing=False, **props):
-        """Panneau avec texte (4 lignes max)."""
+        """Sign with text (4 lines at most)."""
         s.set(x, y, z, block, **props)
         txt = (list(lines) + [""] * 4)[:4]
         new = B.data_version(s.mc) >= 4325
@@ -264,16 +264,16 @@ class Build:
         s.tiles[(x, y, z)] = {"id": "minecraft:hanging_sign" if "hanging" in block else "minecraft:sign", "is_waxed": nbt.Byte(1), "front_text": face(txt), "back_text": face([""] * 4)}
         return s
 
-    # --- mesures ---------------------------------------------------------------
+    # --- measures --------------------------------------------------------------
     def bounds(s):
         ps = [p for p, st in s.blocks.items() if st.type != "air"]
         if not ps:
-            raise ValueError("La construction est vide.")
+            raise ValueError("The build is empty.")
         ax = tuple(zip(*ps))
         return tuple(map(min, ax)), tuple(map(max, ax))
 
     def shell(s):
-        """Blocs dont une face au moins est a l'air libre ou derriere un bloc non plein (mis en cache)."""
+        """Blocks with at least one face in the open or behind a non-full block (cached)."""
         k = (s.rev, len(s.blocks), id(s.blocks))
         if s._shell is None or s._shell[0] != k:
             full = {p for p, st in s.blocks.items() if st.opaque}
@@ -283,7 +283,7 @@ class Build:
         return s._shell[1]
 
     def tops(s):
-        """{(x, z): y} du bloc plein le plus haut de chaque colonne (pour poser au sol)."""
+        """{(x, z): y} of the highest full block of each column (to place things on the ground)."""
         out = {}
         for (x, y, z), st in s.solid():
             if st.opaque and y > out.get((x, z), -9999):
@@ -295,7 +295,7 @@ class Build:
         return tuple(q - p + 1 for p, q in zip(a, b))
 
     def materials(s):
-        """Objets a rassembler : une porte ou un lit compte 1, une dalle double 2."""
+        """Items to gather: a door or a bed counts for 1, a double slab for 2."""
         c = Counter()
         for _, st in s.solid():
             p = st.props
@@ -307,22 +307,22 @@ class Build:
         return c
 
     def finalize(s):
-        """Connecte clotures, vitres, murets, escaliers d'angle, portes. Appele tout seul par save()."""
+        """Connects fences, panes, walls, corner stairs and doors. Called by save()."""
         finalize(s.blocks, s.dirty, s.explicit)
         s.dirty = set()
         s.rev += 1
         return s
 
-    # --- cahier des charges ------------------------------------------------------
+    # --- requirements ------------------------------------------------------------
     def spec(s, **checks):
-        """Exigences verifiables tirees de la demande ; voir audit.py. Exemple :
-        b.spec(kind="building", part_size={"murs": (21, None, 15)}, max_size=(30, 40, 30), must_have={"*_door": 1}, forbid=["glass"], parts=["toit"], symmetric="x")"""
+        """Checkable requirements taken from the request; see audit.py. Example:
+        b.spec(kind="building", part_size={"walls": (21, None, 15)}, max_size=(30, 40, 30), must_have={"*_door": 1}, forbid=["glass"], parts=["roof"], symmetric="x")"""
         s.checks = checks
         return s
 
-    # --- fichiers ----------------------------------------------------------------
+    # --- files -------------------------------------------------------------------
     def save(s, path, preview=True, materials=True, strict=True):
-        """Finalise, controle, ecrit le .litematic, le relit pour verification, puis rend les apercus."""
+        """Finalizes, checks, writes the .litematic, reads it back to verify it, then renders the previews."""
         from . import audit, render
         path = Path(path)
         if path.suffix != ".litematic":
@@ -337,7 +337,7 @@ class Build:
         want = {tuple(a - b for a, b in zip(p, lo)): st for p, st in s.solid()}
         got = dict(back.solid())
         if want != got:
-            raise RuntimeError("La relecture du fichier ne correspond pas a la construction : fichier a ne pas utiliser.")
+            raise RuntimeError("The file read back does not match the build: do not use this file.")
         out = [path]
         if preview:
             png = render.preview_path(path)
@@ -346,15 +346,15 @@ class Build:
             if s.terrain:
                 out.append(render.site_sheet(s, png.with_name(path.stem + "_site.png")))
         if materials:
-            txt = path.with_name(path.stem + "_materiaux.txt")
+            txt = path.with_name(path.stem + "_materials.txt")
             m = s.materials()
-            txt.write_text(f"{s.name} : {sum(m.values())} blocs\n\n" + "\n".join(f"{n:>7}  ({n // 64:>3} x 64 + {n % 64:>2})  {b}" for b, n in m.most_common()) + "\n", "utf-8")
+            txt.write_text(f"{s.name}: {sum(m.values())} blocks\n\n" + "\n".join(f"{n:>7}  ({n // 64:>3} x 64 + {n % 64:>2})  {b}" for b, n in m.most_common()) + "\n", "utf-8")
             out.append(txt)
         _utf8()
         print(audit.text(rep, s))
-        print("Fichiers :", ", ".join(str(p) for p in out))
+        print("Files:", ", ".join(str(p) for p in out))
         if strict and rep["errors"]:
-            print("ECHEC : corriger les erreurs ci-dessus avant de livrer.")
+            print("FAILED: fix the errors above before delivering.")
         return rep
 
     def to_bytes(s, thumb=None):
@@ -401,10 +401,10 @@ class Build:
 
     @classmethod
     def load(cls, path):
-        """Ouvre un .litematic existant (plusieurs regions, tailles negatives). Le coin minimal devient (0,0,0)."""
+        """Opens an existing .litematic (several regions, negative sizes). The lowest corner becomes (0,0,0)."""
         root = nbt.loads(Path(path).read_bytes())
         if "Regions" not in root:
-            raise ValueError(f"{path} n'est pas un fichier Litematica.")
+            raise ValueError(f"{path} is not a Litematica file.")
         md, dv = root["Metadata"], root.get("MinecraftDataVersion", 0)
         names = {d: n for n, d in list(B._OTHER.items()) + [tuple(v) for v in B.VERSIONS]}
         mc = names.get(dv) or next((n for n, d in reversed(B.VERSIONS) if d <= dv), B.VERSIONS[0][0])
@@ -456,7 +456,7 @@ class Build:
 
 
 class _Raw(nbt.LongArray):
-    """Tableau de longs deja encode en gros-boutiste."""
+    """Array of longs already encoded as big-endian."""
 
     def __init__(s, arr):
         super().__init__()

@@ -1,4 +1,4 @@
-"""NBT minimal, sans dependance. Les types sont conserves pour relire puis reecrire un fichier a l'identique."""
+"""Minimal NBT without dependency. Types are kept so that a file can be read and written back identically."""
 import gzip
 import struct
 import sys
@@ -37,7 +37,7 @@ def _tag(v):
             return 6
         if isinstance(v, list):
             return 9
-        raise TypeError(f"type NBT non gere : {type(v)}")
+        raise TypeError(f"unsupported NBT type: {type(v)}")
     return t
 
 
@@ -127,6 +127,6 @@ def loads(raw):
         return cls(a)
 
     if num(">b") != 10:
-        raise ValueError("Ce fichier n'est pas du NBT valide.")
+        raise ValueError("This file is not valid NBT.")
     text()
     return read(10)

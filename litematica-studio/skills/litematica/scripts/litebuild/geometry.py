@@ -1,4 +1,4 @@
-"""Bruit coherent, matieres procedurales, courbes et formes SDF (champs de distance)."""
+"""Coherent noise, procedural materials, curves and SDF shapes (signed distance fields)."""
 import math
 import zlib
 
@@ -17,12 +17,12 @@ def seed_of(name):
 
 
 def rand(x, y, z, seed=0):
-    """Aleatoire stable 0..1 pour une position."""
+    """Stable random value 0..1 for a position."""
     return _hash(int(x), int(y), int(z), seed)
 
 
 def noise(x, y, z, scale=8.0, seed=0, octaves=1):
-    """Bruit lisse 0..1. scale = taille des taches en blocs."""
+    """Smooth noise 0..1. scale = size of the spots in blocks."""
     tot = amp = 0.0
     a, f = 1.0, 1.0 / scale
     for o in range(octaves):
@@ -41,11 +41,11 @@ def noise(x, y, z, scale=8.0, seed=0, octaves=1):
     return tot / amp
 
 
-# --- matieres : fonctions (x, y, z) -> bloc ---------------------------------
+# --- materials: functions (x, y, z) -> block --------------------------------
 
 def mix(weights, scale=2.5, seed=0):
-    """Melange par taches : mix({"stone_bricks": 7, "cracked_stone_bricks": 1}).
-    Un scale de 2 a 4 fait des plaques d'usure credibles ; 0 = tirage bloc par bloc."""
+    """Patchy mix: mix({"stone_bricks": 7, "cracked_stone_bricks": 1}).
+    A scale of 2 to 4 gives believable patches of wear; 0 = drawn block by block."""
     if isinstance(weights, (list, tuple)):
         weights = {b: 1 for b in weights}
     items = list(weights.items())
@@ -64,7 +64,7 @@ def mix(weights, scale=2.5, seed=0):
 
 
 def gradient(blocks, lo, hi, axis="y", dither=.6, seed=0):
-    """Degrade du premier au dernier bloc entre lo et hi. Chaque element peut etre une matiere."""
+    """Gradient from the first to the last block between lo and hi. Each element may be a material."""
     ax = "xyz".index(axis)
 
     def m(x, y, z):
@@ -76,7 +76,7 @@ def gradient(blocks, lo, hi, axis="y", dither=.6, seed=0):
 
 
 def layers(*pairs):
-    """layers((0, "dirt"), (5, "stone")) : bloc choisi selon y (seuil bas inclus)."""
+    """layers((0, "dirt"), (5, "stone")): block chosen by y (lower threshold included)."""
     pairs = sorted(pairs)
 
     def m(x, y, z):
@@ -88,10 +88,10 @@ def layers(*pairs):
     return m
 
 
-# --- courbes ----------------------------------------------------------------
+# --- curves -----------------------------------------------------------------
 
 def spline(points, step=.5):
-    """Courbe lisse (Catmull-Rom) passant par les points, echantillonnee tous les ~step blocs."""
+    """Smooth curve (Catmull-Rom) through the points, sampled every ~step blocks."""
     P = [points[0], *points, points[-1]]
     out = []
     for i in range(1, len(P) - 2):
@@ -104,10 +104,10 @@ def spline(points, step=.5):
     return out
 
 
-# --- SDF : distance negative a l'interieur ------------------------------------
+# --- SDF: negative distance inside --------------------------------------------
 
 class Sdf:
-    """Forme composable : a | b (union), a - b (creuse), a & b (intersection), a.smooth(b, 3) (fusion douce)."""
+    """Composable shape: a | b (union), a - b (carves), a & b (intersection), a.smooth(b, 3) (soft blend)."""
 
     def __init__(s, f, lo, hi):
         s.f, s.lo, s.hi = f, tuple(lo), tuple(hi)
@@ -136,7 +136,7 @@ class Sdf:
         return Sdf(f, [v - k / 2 for v in lo], [v + k / 2 for v in hi])
 
     def rough(s, amp=1.5, scale=6, seed=0, octaves=2):
-        """Surface irreguliere : roche, ecorce, relief."""
+        """Irregular surface: rock, bark, relief."""
         return Sdf(lambda x, y, z: s.f(x, y, z) + (noise(x, y, z, scale, seed, octaves) - .5) * 2 * amp if s.f(x, y, z) < amp * 2 else 99,
                    [v - amp for v in s.lo], [v + amp for v in s.hi])
 
@@ -164,7 +164,7 @@ sphere = ellipsoid
 
 
 def capsule(a, b, ra, rb=None):
-    """Membre conique arrondi entre deux points (bras, cou, tronc, corne)."""
+    """Rounded conical limb between two points (arm, neck, trunk, horn)."""
     rb = ra if rb is None else rb
     d = [q - p for p, q in zip(a, b)]
     L = sum(v * v for v in d) or 1e-9

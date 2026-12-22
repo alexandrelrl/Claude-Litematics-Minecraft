@@ -88,8 +88,8 @@ public final class ClaudeCli {
                       BiConsumer<String, JsonObject> onTool)
             throws IOException, InterruptedException, Failure {
         Path exe = find(executable);
-        if (exe == null) throw new Failure("Claude Code est introuvable. Tape /claude installation "
-                + "pour voir comment l'installer.");
+        if (exe == null) throw new Failure("Claude Code was not found. Type /claude setup "
+                + "to see how to install it.");
         Files.createDirectories(workDir);
         Path system = workDir.resolve("instructions.txt");
         Files.writeString(system, systemPrompt);
@@ -109,9 +109,9 @@ public final class ClaudeCli {
     public String once(String prompt, String systemPrompt, String executable, String model, int seconds)
             throws IOException, InterruptedException, Failure {
         Path exe = find(executable);
-        if (exe == null) throw new Failure("Claude Code est introuvable.");
+        if (exe == null) throw new Failure("Claude Code was not found.");
         Files.createDirectories(workDir);
-        Path system = workDir.resolve("choix.txt");
+        Path system = workDir.resolve("choice.txt");
         Files.writeString(system, systemPrompt);
         return interpret(run(List.of(exe.toString(), "-p", "--output-format", "stream-json", "--verbose", "--tools", "",
                 "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",
@@ -137,9 +137,9 @@ public final class ClaudeCli {
             }
             if (!p.waitFor(seconds, TimeUnit.SECONDS)) {
                 kill(p);
-                throw new Failure("Pas de réponse après " + (seconds < 120 ? seconds + " secondes." : seconds / 60 + " minutes."));
+                throw new Failure("No answer after " + (seconds < 120 ? seconds + " seconds." : seconds / 60 + " minutes."));
             }
-            if (cancelled) throw new Failure("Demande annulée.");
+            if (cancelled) throw new Failure("Request cancelled.");
             return new String[]{out.join().trim(), err.join().trim()};
         } finally {
             process = null;
@@ -157,17 +157,17 @@ public final class ClaudeCli {
         String result = json.has("result") && !json.get("result").isJsonNull() ? json.get("result").getAsString() : "";
         if (json.has("is_error") && json.get("is_error").getAsBoolean()) {
             if (result.toLowerCase().contains("login") || result.toLowerCase().contains("authenticat"))
-                throw new Failure("Claude Code n'est pas connecté : tape /claude installation, étape 2. ("
+                throw new Failure("Claude Code is not signed in: type /claude setup, step 2. ("
                         + shorten(result) + ")");
             throw new Failure(shorten(result));
         }
-        if (result.isBlank()) throw new Failure("Claude a renvoyé une réponse vide.");
+        if (result.isBlank()) throw new Failure("Claude sent an empty answer.");
         if (remember && json.has("session_id")) sessionId = json.get("session_id").getAsString();
         return result;
     }
 
     private static String shorten(String s) {
-        if (s.isBlank()) return "Claude Code s'est arrêté sans message.";
+        if (s.isBlank()) return "Claude Code stopped without a message.";
         return s.length() > 300 ? s.substring(0, 300) + "..." : s;
     }
 

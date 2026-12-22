@@ -23,7 +23,7 @@ import java.util.stream.Stream;
  * that Claude Code starts. Claude gets the plugin's tools only, not a shell.
  */
 final class Studio {
-    /** What Claude left with "livrer" (a new build) or "restaurer" (restored = number of an earlier version, build = null). */
+    /** What Claude left with "deliver" (a new build) or "restore" (restored = number of an earlier version, build = null). */
     record Delivery(String construction, int restored, Versions.Version build, Path file, Path script) {}
 
     private final Path dir;
@@ -48,7 +48,7 @@ final class Studio {
         Files.createDirectories(workshop());
         Files.createDirectories(schematics);
         JsonArray args = new JsonArray();
-        for (Object a : new Object[]{"-I", "-B", dir.resolve("studio").resolve("serveur.py"), workshop(),
+        for (Object a : new Object[]{"-I", "-B", dir.resolve("studio").resolve("server.py"), workshop(),
                 schematics.toAbsolutePath(), images()}) args.add(a.toString());
         JsonObject server = new JsonObject();
         server.addProperty("command", python.toString());
@@ -72,15 +72,15 @@ final class Studio {
         if (o.has("version")) return new Delivery(construction, o.get("version").getAsInt(), null, null, null);
         Path home = workshop().resolve(construction);
         return new Delivery(construction, 0, new Gson().fromJson(o, Versions.Version.class),
-                home.resolve("livraison.litematic"), home.resolve("livraison.py"));
+                home.resolve("delivery.litematic"), home.resolve("delivery.py"));
     }
 
     Path workshop() {
-        return dir.resolve("atelier");
+        return dir.resolve("workshop");
     }
 
     private Path deliveryFile() {
-        return workshop().resolve("livraison.json");
+        return workshop().resolve("delivery.json");
     }
 
     private void unpack() throws IOException {
@@ -98,7 +98,7 @@ final class Studio {
 
     private static byte[] resource(String name) throws IOException {
         try (InputStream in = Studio.class.getResourceAsStream("/studio/" + name)) {
-            if (in == null) throw new IOException("ressource absente du mod : studio/" + name);
+            if (in == null) throw new IOException("resource missing from the mod: studio/" + name);
             return in.readAllBytes();
         }
     }

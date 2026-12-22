@@ -1,5 +1,5 @@
-"""Etats dependants des voisins. Litematica pose les blocs tels quels, sans mise a jour :
-une cloture ou un escalier d'angle doit donc deja avoir le bon etat dans le fichier."""
+"""States that depend on the neighbors. Litematica places the blocks as they are, without an update:
+a fence or a corner stair must therefore already have the right state in the file."""
 from .blocks import AIR, CCW, CW, DIRS, OPP, state
 
 _H = ("north", "east", "south", "west")
@@ -23,7 +23,7 @@ def _solid(s, d):
 
 
 def _covers(st, x0, z0, x1, z1):
-    """La face du dessous de `st` couvre-t-elle ce rectangle ?"""
+    """Does the bottom face of `st` cover this rectangle?"""
     need = {(x, z) for x in range(x0, x1) for z in range(z0, z1)}
     for q in st.boxes:
         if q[1] == 0 and len(q) == 6:
@@ -89,7 +89,7 @@ _DYN = {}
 
 
 def _dynamic(s):
-    """Ce bloc depend-il de ses voisins ?"""
+    """Does this block depend on its neighbors?"""
     r = _DYN.get(s.name)
     if r is None:
         r = _DYN[s.name] = (s.type in STAIR or s.type in ("fence", "wall", "fence_gate") or _pane(s) or "snowy" in s.props or "hanging" in s.props
@@ -98,14 +98,14 @@ def _dynamic(s):
 
 
 def finalize(blocks, dirty, explicit=frozenset()):
-    """Recalcule les blocs poses (`dirty`) et leurs voisins. Le reste du fichier n'est pas touche."""
+    """Recomputes the placed blocks (`dirty`) and their neighbors. The rest of the file is not touched."""
     get = blocks.get
     needs = lambda p: p in blocks and _dynamic(blocks[p])
     todo = {p for p in dirty if needs(p)}
-    if len(dirty) < len(blocks):          # edition : les voisins non touches se raccordent aussi
+    if len(dirty) < len(blocks):          # editing: untouched neighbors connect too
         for x, y, z in dirty:
             todo.update(q for q in ((x + v[0], y + v[1], z + v[2]) for v in DIRS.values()) if needs(q))
-    # moities manquantes : portes et grandes plantes
+    # missing halves: doors and tall plants
     for p in list(todo):
         s = blocks[p]
         if s.props.get("half") == "lower" and s.type in ("door", "weathering_copper_door", "double_plant", "tall_flower"):
@@ -113,7 +113,7 @@ def finalize(blocks, dirty, explicit=frozenset()):
             if get(q, AIR).is_air:
                 blocks[q] = state(s, half="upper")
                 dirty.add(q)
-    # escaliers d'abord (leur angle change la face vue par les clotures), puis de haut en bas (un muret depend de celui du dessus)
+    # stairs first (their corner changes the face seen by fences), then from top to bottom (a wall depends on the one above)
     for p in sorted(todo, key=lambda p: (blocks[p].type not in STAIR, -p[1])):
         s = blocks[p]
         x, y, z = p

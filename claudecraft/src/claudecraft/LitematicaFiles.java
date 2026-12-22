@@ -33,7 +33,7 @@ import java.util.stream.Stream;
 
 /**
  * What Claude may do with the player's schematics: show, move, unload, delete. Everything stays inside the schematics
- * folder, and a deleted file goes to a bin (config/claudecraft/corbeille/NUMBER) from which it can come back.
+ * folder, and a deleted file goes to a trash (config/claudecraft/trash/NUMBER) from which it can come back.
  * Runs on the game's thread, except confirmDelete, which waits for the player.
  */
 final class LitematicaFiles {
@@ -50,15 +50,15 @@ final class LitematicaFiles {
     static JsonObject answer(JsonObject q) {
         try {
             return switch (q.get("op").getAsString()) {
-                case "hologrammes" -> list();
-                case "charger" -> load(q);
-                case "recharger" -> reload(q.get("fichier").getAsString());
-                case "decharger" -> unload(q);
-                case "recuperer" -> recover(q.has("numero") ? q.get("numero").getAsInt() : 0);
-                default -> throw new WorldBridge.Refused("Opération inconnue.");
+                case "holograms" -> list();
+                case "load" -> load(q);
+                case "reload" -> reload(q.get("file").getAsString());
+                case "unload" -> unload(q);
+                case "recover" -> recover(q.has("number") ? q.get("number").getAsInt() : 0);
+                default -> throw new WorldBridge.Refused("Unknown operation.");
             };
         } catch (IOException e) {
-            throw new WorldBridge.Refused("Fichier inaccessible : " + e.getMessage());
+            throw new WorldBridge.Refused("File not accessible: " + e.getMessage());
         }
     }
 
@@ -68,25 +68,25 @@ final class LitematicaFiles {
         JsonArray loaded = new JsonArray();
         if (ClaudeCraft.litematica()) for (LitematicaBridge.Loaded l : LitematicaBridge.loaded()) {
             JsonObject o = new JsonObject();
-            o.addProperty("fichier", l.file() == null ? "" : relative(l.file()));
-            o.addProperty("nom", l.name());
+            o.addProperty("file", l.file() == null ? "" : relative(l.file()));
+            o.addProperty("name", l.name());
             JsonArray spots = new JsonArray();
             for (LitematicaBridge.Spot s : l.spots()) spots.add(describe(s));
-            o.add("hologrammes", spots);
+            o.add("holograms", spots);
             loaded.add(o);
         }
         JsonArray bin = new JsonArray();
         for (int n : bins()) {
             JsonObject o = new JsonObject();
-            o.addProperty("numero", n);
+            o.addProperty("number", n);
             JsonArray files = new JsonArray();
             for (Path p : content(n)) files.add(name(bin().resolve("" + n), p));
-            o.add("fichiers", files);
+            o.add("files", files);
             bin.add(o);
         }
         JsonObject o = new JsonObject();
-        o.add("charges", loaded);
-        o.add("corbeille", bin);
+        o.add("loaded", loaded);
+        o.add("trash", bin);
         return o;
     }
 
@@ -106,13 +106,13 @@ final class LitematicaFiles {
 
     private static JsonObject load(JsonObject q) throws IOException {
         needLitematica();
-        if (class_310.method_1551().field_1724 == null) throw new WorldBridge.Refused("Le joueur n'est dans aucun monde.");
-        Path file = existing(q.get("fichier").getAsString());
+        if (class_310.method_1551().field_1724 == null) throw new WorldBridge.Refused("The player is not in any world.");
+        Path file = existing(q.get("file").getAsString());
         boolean turned = q.has("rotation");
         class_2470 rotation = class_2470.field_11467;
         if (turned) {
             int degrees = q.get("rotation").getAsInt();
-            if (degrees % 90 != 0) throw new WorldBridge.Refused("Rotation : 0, 90, 180 ou 270.");
+            if (degrees % 90 != 0) throw new WorldBridge.Refused("Rotation: 0, 90, 180 or 270.");
             rotation = TURNS.get(Math.floorMod(degrees / 90, 4));
         }
         class_2338 wanted = null;
@@ -124,8 +124,8 @@ final class LitematicaFiles {
         for (LitematicaBridge.Loaded l : LitematicaBridge.loaded())
             if (l.file() != null && LitematicaBridge.same(l.file(), file)) now.addAll(l.spots());
         if (!now.isEmpty() && wanted == null && !turned) {
-            JsonObject o = result("Déjà affiché.", List.of(relative(file)));
-            o.add("hologramme", describe(now.get(0)));
+            JsonObject o = result("Already shown.", List.of(relative(file)));
+            o.add("hologram", describe(now.get(0)));
             return o;
         }
         LitematicaBridge.Spot spot;
@@ -140,8 +140,8 @@ final class LitematicaFiles {
         if (error != null) throw new WorldBridge.Refused(error);
         LitematicaBridge.unload(List.of(file));
         LitematicaBridge.place(file, null, List.of(spot));
-        JsonObject o = result(now.isEmpty() ? "Hologramme affiché." : "Hologramme déplacé.", List.of(relative(file)));
-        o.add("hologramme", describe(spot));
+        JsonObject o = result(now.isEmpty() ? "Hologram shown." : "Hologram moved.", List.of(relative(file)));
+        o.add("hologram", describe(spot));
         return o;
     }
 
@@ -152,10 +152,10 @@ final class LitematicaFiles {
             Versions h = Versions.of(ClaudeCraft.workshop(), name.substring(7, name.length() - 10));
             Versions.Version v = h.current();
             if (v != null && LitematicaBridge.same(h.installed(ClaudeCraft.schematicsDir()), file)) {
-                if (ClaudeCraft.elsewhere(v)) throw new WorldBridge.Refused("Construit pour " + v.dimension
-                        + ", où le joueur n'est pas. Donner une position pour l'afficher quand même ici.");
+                if (ClaudeCraft.elsewhere(v)) throw new WorldBridge.Refused("Built for " + v.dimension
+                        + ", where the player is not. Give a position to show it here anyway.");
                 if (v.dimension != null) return new class_2338(v.min[0], v.min[1], v.min[2]);
-                if (v.taille != null) return ClaudeCraft.inFront(v.taille[0], v.taille[2], v.min[1]);
+                if (v.size != null) return ClaudeCraft.inFront(v.size[0], v.size[2], v.min[1]);
             }
         }
         int[] size = LitematicaBridge.size(file);
@@ -170,20 +170,20 @@ final class LitematicaFiles {
         if (error != null) throw new WorldBridge.Refused(error);
         List<LitematicaBridge.Spot> spots = LitematicaBridge.unload(List.of(file));
         if (!spots.isEmpty()) LitematicaBridge.place(file, null, spots);
-        return result(spots.isEmpty() ? "Aucun hologramme à rafraîchir." : "Hologramme rafraîchi.", List.of(relative(file)));
+        return result(spots.isEmpty() ? "No hologram to refresh." : "Hologram refreshed.", List.of(relative(file)));
     }
 
     private static JsonObject unload(JsonObject q) {
         needLitematica();
-        boolean all = q.has("tout") && q.get("tout").getAsBoolean();
-        List<String> wanted = strings(q, "fichiers");
-        if (!all && wanted.isEmpty()) throw new WorldBridge.Refused("Donner des fichiers, ou tout.");
+        boolean all = q.has("all") && q.get("all").getAsBoolean();
+        List<String> wanted = strings(q, "files");
+        if (!all && wanted.isEmpty()) throw new WorldBridge.Refused("Give files, or all.");
         if (!all) for (String w : wanted) if (LitematicaBridge.loaded().stream().noneMatch(is(w)))
-            throw new WorldBridge.Refused("« " + w + " » n'est pas chargé. Rien n'a été déchargé.");
+            throw new WorldBridge.Refused("\"" + w + "\" is not loaded. Nothing was unloaded.");
         List<String> done = new ArrayList<>();
         for (LitematicaBridge.Loaded l : LitematicaBridge.unloadIf(l -> all || wanted.stream().anyMatch(w -> is(w).test(l))))
             done.add(l.file() == null ? l.name() : relative(l.file()));
-        return result("Déchargé ; les fichiers restent dans le dossier.", done);
+        return result("Unloaded; the files stay in the folder.", done);
     }
 
     private static Predicate<LitematicaBridge.Loaded> is(String wanted) {
@@ -227,12 +227,12 @@ final class LitematicaFiles {
     static JsonObject confirmDelete(JsonObject q) throws Exception {
         CompletableFuture<Boolean> answer = new CompletableFuture<>();
         if (!ASKED.compareAndSet(null, answer))
-            throw new WorldBridge.Refused("Une confirmation est déjà affichée au joueur. Attendre sa réponse, et donner tous les fichiers en un seul appel.");
+            throw new WorldBridge.Refused("A confirmation is already shown to the player. Wait for the answer, and give all the files in a single call.");
         try {
-            List<String> names = WorldBridge.onGame(() -> valid(strings(q, "fichiers")));
+            List<String> names = WorldBridge.onGame(() -> valid(strings(q, "files")));
             long end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(patience);
             for (boolean told = false; !WorldBridge.onGame(() -> popup(answer, names)) && System.nanoTime() < end; told = true) {
-                if (!told) say("Ferme cet écran pour confirmer ou refuser une suppression de schematics.");
+                if (!told) say("Close this screen to confirm or refuse a deletion of schematics.");
                 Thread.sleep(200);
             }
             boolean yes, late = false;
@@ -246,12 +246,12 @@ final class LitematicaFiles {
                 try {
                     return delete(names);
                 } catch (IOException e) {
-                    throw new WorldBridge.Refused("Fichier inaccessible : " + e.getMessage());
+                    throw new WorldBridge.Refused("File not accessible: " + e.getMessage());
                 }
             });
-            say(late ? "Pas de réponse : rien n'a été supprimé." : "Suppression refusée : rien n'a été supprimé.");
-            throw new WorldBridge.Refused(late ? "Le joueur n'a pas répondu à la confirmation. Rien n'a été supprimé."
-                    : "Le joueur a refusé la suppression dans le popup. Rien n'a été supprimé. Ne pas la redemander sans nouvelle demande de sa part.");
+            say(late ? "No answer: nothing was deleted." : "Deletion refused: nothing was deleted.");
+            throw new WorldBridge.Refused(late ? "The player did not answer the confirmation. Nothing was deleted."
+                    : "The player refused the deletion in the popup. Nothing was deleted. Do not ask for it again unless they make a new request.");
         } finally {
             answer.complete(false);
             ASKED.set(null);
@@ -269,13 +269,13 @@ final class LitematicaFiles {
     }
 
     private static List<String> valid(List<String> names) {
-        if (names.isEmpty()) throw new WorldBridge.Refused("Donner au moins un fichier.");
+        if (names.isEmpty()) throw new WorldBridge.Refused("Give at least one file.");
         try {
             Set<String> l = new LinkedHashSet<>();
             for (String n : names) l.add(relative(existing(n)));
             return List.copyOf(l);
         } catch (IOException e) {
-            throw new WorldBridge.Refused("Fichier inaccessible : " + e.getMessage());
+            throw new WorldBridge.Refused("File not accessible: " + e.getMessage());
         }
     }
 
@@ -288,9 +288,9 @@ final class LitematicaFiles {
         int n = names.size(), shown = n > 8 ? 7 : n;
         StringBuilder text = new StringBuilder();
         for (String name : names.subList(0, shown)) text.append(name.replace("§", "")).append('\n');
-        if (n > shown) text.append("et ").append(n - shown).append(" autres\n");
-        text.append("\nPour annuler ensuite : /claude recuperer");
-        Popup p = new Popup(answer, now, class_2561.method_43470(n == 1 ? "Supprimer ce schematic ?" : "Supprimer ces " + n + " schematics ?"),
+        if (n > shown) text.append("and ").append(n - shown).append(" more\n");
+        text.append("\nTo undo it afterwards: /claude recover");
+        Popup p = new Popup(answer, now, class_2561.method_43470(n == 1 ? "Delete this schematic?" : "Delete these " + n + " schematics?"),
                 class_2561.method_43470(text.toString()));
         mc.method_1507(p);
         p.method_2125(15); // buttons asleep for a moment: a click meant for the game must not answer
@@ -302,7 +302,7 @@ final class LitematicaFiles {
     }
 
     private static JsonObject delete(List<String> names) throws IOException {
-        if (names.isEmpty()) throw new WorldBridge.Refused("Donner au moins un fichier.");
+        if (names.isEmpty()) throw new WorldBridge.Refused("Give at least one file.");
         Set<Path> files = new LinkedHashSet<>();
         for (String n : names) files.add(existing(n)); // all of them must be valid before anything moves
         int number = bins().stream().mapToInt(n -> n).max().orElse(0) + 1;
@@ -321,19 +321,19 @@ final class LitematicaFiles {
             done.add(name);
         }
         if (class_310.method_1551().field_1687 != null) REMOVED.put(number, new Removed(WorldBridge.dimension(), spots));
-        ClaudeCraft.show(ClaudeCraft.gray("[Claude] Supprimé : " + shorten(done) + " ")
-                .method_10852(ClaudeCraft.button("Annuler", "/claude recuperer " + number, false)));
-        JsonObject o = result("Supprimé, avec les hologrammes. Récupérable dans la corbeille.", done);
-        o.addProperty("numero", number);
+        ClaudeCraft.show(ClaudeCraft.gray("[Claude] Deleted: " + shorten(done) + " ")
+                .method_10852(ClaudeCraft.button("Undo", "/claude recover " + number, false)));
+        JsonObject o = result("Deleted, with the holograms. Can be recovered from the trash.", done);
+        o.addProperty("number", number);
         return o;
     }
 
     /** @param number 0 = the last deletion */
     static JsonObject recover(int number) throws IOException {
         List<Integer> all = bins();
-        if (all.isEmpty()) throw new WorldBridge.Refused("La corbeille est vide.");
+        if (all.isEmpty()) throw new WorldBridge.Refused("The trash is empty.");
         int n = number == 0 ? all.get(all.size() - 1) : number;
-        if (!all.contains(n)) throw new WorldBridge.Refused("Rien dans la corbeille au numéro " + n + ". Existants : " + all);
+        if (!all.contains(n)) throw new WorldBridge.Refused("Nothing in the trash under number " + n + ". Existing: " + all);
         Path home = bin().resolve("" + n);
         Removed removed = REMOVED.remove(n);
         boolean here = removed != null && class_310.method_1551().field_1687 != null && removed.dimension.equals(WorldBridge.dimension());
@@ -343,7 +343,7 @@ final class LitematicaFiles {
             Path to = root().resolve(name);
             int dot = to.getFileName().toString().lastIndexOf('.');
             String stem = to.getFileName().toString().substring(0, dot), kind = to.getFileName().toString().substring(dot);
-            for (int i = 1; Files.exists(to); i++) to = to.resolveSibling(stem + "_recupere" + (i == 1 ? "" : i) + kind);
+            for (int i = 1; Files.exists(to); i++) to = to.resolveSibling(stem + "_recovered" + (i == 1 ? "" : i) + kind);
             Files.createDirectories(to.getParent());
             Files.move(f, to);
             done.add(relative(to));
@@ -353,13 +353,13 @@ final class LitematicaFiles {
         try (Stream<Path> s = Files.walk(home)) { // only empty folders are left
             for (Path p : s.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);
         }
-        return result("Récupéré.", done);
+        return result("Recovered.", done);
     }
 
     // --- paths ---
 
     private static Path bin() {
-        return ClaudeCraft.workshop().resolveSibling("corbeille");
+        return ClaudeCraft.workshop().resolveSibling("trash");
     }
 
     private static List<Integer> bins() throws IOException {
@@ -407,11 +407,11 @@ final class LitematicaFiles {
             String file = p.getFileName().toString().toLowerCase(Locale.ROOT);
             if (p.toRealPath().startsWith(root().toRealPath()) && KINDS.contains(file.substring(file.lastIndexOf('.') + 1))) return p;
         }
-        throw new WorldBridge.Refused("Schematic introuvable : « " + name + " ». L'outil fichiers donne la liste. Rien n'a été fait.");
+        throw new WorldBridge.Refused("Schematic not found: \"" + name + "\". The files tool lists them. Nothing was done.");
     }
 
     private static void needLitematica() {
-        if (!ClaudeCraft.litematica()) throw new WorldBridge.Refused("Litematica n'est pas installé.");
+        if (!ClaudeCraft.litematica()) throw new WorldBridge.Refused("Litematica is not installed.");
     }
 
     private static List<String> strings(JsonObject q, String key) {
@@ -421,15 +421,15 @@ final class LitematicaFiles {
     }
 
     static String shorten(List<String> names) {
-        return names.size() <= 4 ? String.join(", ", names) : String.join(", ", names.subList(0, 4)) + " et " + (names.size() - 4) + " autres";
+        return names.size() <= 4 ? String.join(", ", names) : String.join(", ", names.subList(0, 4)) + " and " + (names.size() - 4) + " more";
     }
 
     private static JsonObject result(String message, List<String> files) {
         JsonObject o = new JsonObject();
-        o.addProperty("resultat", message);
+        o.addProperty("result", message);
         JsonArray a = new JsonArray();
         files.forEach(a::add);
-        o.add("fichiers", a);
+        o.add("files", a);
         return o;
     }
 }

@@ -1,8 +1,8 @@
-"""Registre des blocs : validation, etats complets, formes, couleurs, rotation et miroir.
+"""Block registry: validation, complete states, shapes, colors, rotation and mirror.
 
-Les donnees viennent des rapports officiels de Minecraft (1.21.3 a 26.3).
-Un bloc inconnu ou absent de la version visee leve une erreur avec des suggestions :
-Litematica remplacerait sinon le bloc par de l'air sans rien dire.
+The data comes from the official Minecraft reports (1.21.3 to 26.3).
+A block that is unknown or missing from the target version raises an error with suggestions:
+otherwise Litematica would silently replace it with air.
 """
 import difflib
 import fnmatch
@@ -14,10 +14,10 @@ _D = json.loads((Path(__file__).parent / "data" / "blocks.json").read_text("utf-
 BLOCKS = _D["blocks"]
 SHAPES = _D["shapes"]
 PATTERNS = _D["patterns"]
-VERSIONS = _D["versions"]  # [[nom, data_version], ...]
+VERSIONS = _D["versions"]  # [[name, data_version], ...]
 DEFAULT_MC = "1.21.11"
 
-# Versions sans registre embarque : data version connue, registre le plus proche utilise.
+# Versions without an embedded registry: known data version, closest registry used.
 _OTHER = {"1.18.2": 2975, "1.19.4": 3337, "1.20": 3463, "1.20.1": 3465, "1.20.2": 3578, "1.20.4": 3700, "1.20.6": 3839,
           "1.21": 3953, "1.21.1": 3955, "1.21.2": 4080, "1.21.6": 4435, "1.21.7": 4438, "1.21.9": 4554, "1.21.10": 4556, "26.1.2": 4790}
 RENAMED = {"grass": "short_grass", "chain": "iron_chain", "iron_chain": "chain", "sign": "oak_sign", "wood": "oak_wood", "planks": "oak_planks",
@@ -40,12 +40,12 @@ def data_version(mc):
             return d
     if mc in _OTHER:
         return _OTHER[mc]
-    raise BlockError(f"Version Minecraft inconnue : {mc}. Connues : {', '.join([n for n, _ in VERSIONS] + list(_OTHER))}")
+    raise BlockError(f"Unknown Minecraft version: {mc}. Known: {', '.join([n for n, _ in VERSIONS] + list(_OTHER))}")
 
 
 def _vindex(mc):
     dv = data_version(mc)
-    if mc in ("1.21.9", "1.21.10"):  # memes blocs que 1.21.11
+    if mc in ("1.21.9", "1.21.10"):  # same blocks as 1.21.11
         return 4
     return max([i for i, (_, d) in enumerate(VERSIONS) if d <= dv] or [0])
 
@@ -75,7 +75,7 @@ _cache = {}
 
 
 class State:
-    """Etat de bloc complet et unique (compare avec `is`)."""
+    """Complete, unique block state (compare with `is`)."""
     __slots__ = ("name", "props", "key", "type", "boxes", "_full", "e", "is_air", "cube", "opaque", "lum")
 
     def __init__(s, name, props):
@@ -90,7 +90,7 @@ class State:
         s.boxes = SHAPES[pat[i]]
         s._full = {}
         s.is_air = s.type == "air"
-        s.cube = s.boxes == [[0, 0, 0, 16, 16, 16]]  # remplit exactement le cube
+        s.cube = s.boxes == [[0, 0, 0, 16, 16, 16]]  # fills exactly the cube
         s.opaque = s.cube and not e.get("a") and s.type not in ("transparent", "waterlogged_transparent", "liquid") and "leaves" not in s.type
         s.lum = _light(name, props)
 
@@ -101,7 +101,7 @@ class State:
         return state(s, **props)
 
     def full(s, face):
-        """Face entierement couverte (equivalent de isFaceSturdy)."""
+        """Fully covered face (same as isFaceSturdy)."""
         r = s._full.get(face)
         if r is None:
             ax = {"x": 0, "y": 1, "z": 2}["y" if face in ("up", "down") else "x" if face in ("east", "west") else "z"]
@@ -120,7 +120,7 @@ class State:
 
 
 def state(spec, **props):
-    """state("oak_stairs[facing=east]"), state("oak_stairs", facing="east") ou state(State, half="top")."""
+    """state("oak_stairs[facing=east]"), state("oak_stairs", facing="east") or state(State, half="top")."""
     if isinstance(spec, State):
         if not props:
             return spec
@@ -137,17 +137,17 @@ def state(spec, **props):
         name = name.strip().split(":", 1)[-1]
     e = BLOCKS.get(name)
     if e is None:
-        raise BlockError(f"Bloc inconnu : « {name} ». Proches : {', '.join(suggest(name)) or 'aucun'}")
+        raise BlockError(f'Unknown block: "{name}". Close: {", ".join(suggest(name)) or "none"}')
     given = {**base, **{a: str(b).lower() for a, b in props.items() if b is not None}}
     P = e.get("p", {})
     for a, b in given.items():
         if a not in P:
-            raise BlockError(f"« {name} » n'a pas de propriete « {a} ». Disponibles : {', '.join(P) or 'aucune'}")
+            raise BlockError(f'"{name}" has no property "{a}". Available: {", ".join(P) or "none"}')
         if b not in P[a]:
-            raise BlockError(f"« {name} » : {a}={b} invalide. Valeurs : {', '.join(P[a])}")
+            raise BlockError(f'"{name}": {a}={b} is invalid. Values: {", ".join(P[a])}')
     full = {a: given.get(a, P[a][e["d"][i]]) for i, a in enumerate(P)}
     if "leaves" in e["t"] and "persistent" not in given and "persistent" in P:
-        full["persistent"] = "true"  # sinon les feuilles disparaissent
+        full["persistent"] = "true"  # otherwise the leaves decay
     ck = name + "|" + ",".join(full.values())
     st = _cache.get(ck)
     if st is None:
@@ -160,7 +160,7 @@ def state(spec, **props):
 
 
 def rotate(st, k):
-    """k quarts de tour horaires vus de dessus (north -> east)."""
+    """k clockwise quarter turns seen from above (north -> east)."""
     k %= 4
     if not k or not st.props:
         return st
@@ -186,7 +186,7 @@ def rotate(st, k):
 
 
 def mirror(st, axis):
-    """axis="x" inverse est/ouest, axis="z" inverse nord/sud."""
+    """axis="x" swaps east/west, axis="z" swaps north/south."""
     if not st.props:
         return st
     m = {"east": "west", "west": "east"} if axis == "x" else {"north": "south", "south": "north"}
@@ -208,16 +208,16 @@ def mirror(st, axis):
     return state(st, **out)
 
 
-# --- familles et couleurs -------------------------------------------------
+# --- families and colors -------------------------------------------------
 
 def variant(block, kind):
-    """variant("stone_bricks", "stairs") -> "stone_brick_stairs". kind : stairs, slab, wall, fence, trapdoor, log..."""
+    """variant("stone_bricks", "stairs") -> "stone_brick_stairs". kind: stairs, slab, wall, fence, trapdoor, log..."""
     n = block.name if isinstance(block, State) else block.split("[")[0].split(":")[-1]
     root = re.sub(r"_(planks|block)$", "", n)
     for r in (n, root, re.sub(r"s$", "", n), re.sub(r"^(stripped_)?(.*)_(log|wood|stem|hyphae)$", r"\2", n), n.replace("_block", ""), "smooth_" + root):
         if f"{r}_{kind}" in BLOCKS:
             return f"{r}_{kind}"
-    raise BlockError(f"« {n} » n'a pas de variante « {kind} ». Existantes : {', '.join(b for b in BLOCKS if b.endswith('_' + kind) and b.split('_')[0] == n.split('_')[0]) or 'aucune'}")
+    raise BlockError(f'"{n}" has no "{kind}" variant. Existing: {", ".join(b for b in BLOCKS if b.endswith("_" + kind) and b.split("_")[0] == n.split("_")[0]) or "none"}')
 
 
 def oklab(rgb):
@@ -229,7 +229,7 @@ def oklab(rgb):
 
 
 def dist2(p, q):
-    """Ecart entre deux couleurs OKLab. La teinte pese plus que la clarte : un rouge vif doit donner du rouge sombre, pas de l'orange."""
+    """Distance between two OKLab colors. Hue weighs more than lightness: a bright red must give dark red, not orange."""
     da, db = p[1] - q[1], p[2] - q[2]
     dc = (p[1] ** 2 + p[2] ** 2) ** .5 - (q[1] ** 2 + q[2] ** 2) ** .5
     return (p[0] - q[0]) ** 2 + 2.5 * dc * dc + 9 * max(0, da * da + db * db - dc * dc)
@@ -249,7 +249,7 @@ FAMILIES = {"concrete": r"_concrete$", "wool": r"_wool$", "terracotta": r"^(\w+_
 
 
 def solid_blocks(families=None, mc=DEFAULT_MC, max_noise=26):
-    """Cubes pleins et stables. families : liste parmi FAMILIES ou motifs (« *_wool »)."""
+    """Full, stable cubes. families: list among FAMILIES or patterns ("*_wool")."""
     out = []
     for n, e in BLOCKS.items():
         if not available(n, mc) or not state(n).opaque:
@@ -266,24 +266,24 @@ def solid_blocks(families=None, mc=DEFAULT_MC, max_noise=26):
 
 
 def color_of(c):
-    """Couleur rgb d'un code hex (avec ou sans #) ou d'un nom de bloc."""
+    """RGB color of a hex code (with or without #) or of a block name."""
     if c.startswith("#") or re.fullmatch("[0-9a-fA-F]{6}", c):
         return hex_rgb(c)
     e = BLOCKS.get(c.split(":", 1)[-1])
     if e is None or "c" not in e:
-        raise BlockError(f"Couleur ou bloc inconnu : « {c} ». Proches : {', '.join(suggest(c)) or 'aucun'}")
+        raise BlockError(f'Unknown color or block: "{c}". Close: {", ".join(suggest(c)) or "none"}')
     return e["c"][1]
 
 
 def nearest(rgb, n=5, families=None, mc=DEFAULT_MC, max_noise=26):
-    """Blocs pleins les plus proches d'une couleur (hex ou rgb), perception OKLab."""
+    """Full blocks closest to a color (hex or rgb), OKLab perception."""
     t = oklab(hex_rgb(rgb) if isinstance(rgb, str) else rgb)
     d = [(dist2(t, oklab(BLOCKS[b_]["c"][1])), b_) for b_ in solid_blocks(families, mc, max_noise)]
     return [b for _, b in sorted(d)[:n]]
 
 
 def ramp(a, b, n=5, families=None, mc=DEFAULT_MC):
-    """Degrade de n blocs entre deux blocs ou couleurs, sans doublon."""
+    """Gradient of n blocks between two blocks or colors, without duplicates."""
     A, B = oklab(color_of(a)), oklab(color_of(b))
     a, b = (c.split(":", 1)[-1] for c in (a, b))
     pool = {x: oklab(BLOCKS[x]["c"][1]) for x in solid_blocks(families, mc)}
@@ -330,7 +330,7 @@ def _light(n, p):
 
 
 def light(st):
-    """Niveau de lumiere emis (0 a 15)."""
+    """Emitted light level (0 to 15)."""
     return st.lum
 
 

@@ -1,39 +1,39 @@
-# Pixel art et modèles 3D
+# Pixel art and 3D models
 
-## Image vers blocs
+## Image to blocks
 ```
 python lb.py image logo.png logo.litematic --width 64
 python lb.py image photo.jpg photo.litematic --width 128 --dither 0.6 --families concrete terracotta wool planks stone
 ```
-ou `pixel_art(src, width=, height=, orient=, families=, dither=, colors=, background=)`, qui renvoie un `Build` à compléter (cadre, support, éclairage).
+or `pixel_art(src, width=, height=, orient=, families=, dither=, colors=, background=)`, which returns a `Build` to complete (frame, support, lighting).
 
-L'image source n'est jamais écrasée : ici l'aperçu s'appelle `logo_apercu.png`.
+The source image is never overwritten: here the preview is named `logo_preview.png`.
 
-**Choisir selon l'image**
-| Image | Réglages |
+**Choose according to the image**
+| Image | Settings |
 |---|---|
-| Sprite, pixel art existant | `width` = largeur d'origine en pixels, un bloc par pixel, sans `dither` |
-| Logo, dessin, aplats | 48 à 96 de large, `dither=0`, `colors=6` à `12` |
-| Photo, portrait, paysage | 96 à 160 de large, `dither=0.5` à `0.7`, palette large |
+| Sprite, existing pixel art | `width` = original width in pixels, one block per pixel, no `dither` |
+| Logo, drawing, flat colors | 48 to 96 wide, `dither=0`, `colors=6` to `12` |
+| Photo, portrait, landscape | 96 to 160 wide, `dither=0.5` to `0.7`, wide palette |
 
-- Sprite agrandi (chaque pixel d'origine en vaut plusieurs) : retrouver la taille d'origine et passer cette largeur, sinon les bords bavent.
-- Familles : `concrete`, `wool`, `terracotta`, `planks`, `stone`, `powder`, ou des noms et motifs précis. `concrete` seul donne des couleurs franches ; ajouter `terracotta` pour la peau et les tons sourds. `powder` tombe sans support.
-- `orient="floor"` pose à plat (nord en haut). `"wall"` fait un mur vu du sud. Les zones transparentes restent vides, sauf `background`.
-- Les couleurs sont comparées en OKLab, teinte en priorité. Regarder l'image rendue : si une couleur clé dévie (peau, logo de marque), restreindre `families` ou corriger avec `b.replace("pink_wool", "pink_concrete")`.
-- Hauteur du monde : un mur dépasse vite. De la mer au plafond, il y a environ 250 blocs.
+- Enlarged sprite (each original pixel is worth several): find the original size and pass that width, otherwise the edges smear.
+- Families: `concrete`, `wool`, `terracotta`, `planks`, `stone`, `powder`, or precise names and patterns. `concrete` alone gives bold colors; add `terracotta` for skin and muted tones. `powder` falls without support.
+- `orient="floor"` lays it flat (north at the top). `"wall"` makes a wall seen from the south. Transparent areas stay empty, unless `background` is given.
+- Colors are compared in OKLab, hue first. Look at the rendered image: if a key color drifts (skin, brand logo), restrict `families` or correct with `b.replace("pink_wool", "pink_concrete")`.
+- World height: a wall gets too high quickly. From sea level to the build limit, there are about 250 blocks.
 
-## Modèle 3D vers blocs
+## 3D model to blocks
 ```
 python lb.py model statue.glb statue.litematic --height 60
-python lb.py model piece.stl piece.litematic --height 40 --block stone
+python lb.py model part.stl part.litematic --height 40 --block stone
 ```
-ou `voxelize(src, height=, families=, up=, turn=, solid=, block=)`.
+or `voxelize(src, height=, families=, up=, turn=, solid=, block=)`.
 
-- OBJ (avec MTL et textures), STL, GLB et glTF. FBX ou BLEND : demander un export en GLB.
-- `height` commande tout : essayer 40, regarder, puis monter jusqu'à ce que les détails importants fassent au moins 2 blocs.
-- Modèle couché : `--up z` (ou `y`). Orientation : `--turn 1` à `3`.
-- STL n'a pas de couleur : utiliser `--block`, ou repeindre ensuite par hauteur ou par zone avec `b.replace(..., box=...)`.
-- Le résultat est une coque. `--solid` remplit, pour découper ensuite.
-- Un modèle converti a l'air brut. Reprendre à la main ce qui compte : yeux, arêtes, socle, et une matière mélangée (`mix`) à la place d'un aplat.
+- OBJ (with MTL and textures), STL, GLB and glTF. FBX or BLEND: ask for a GLB export.
+- `height` drives everything: try 40, look, then go up until the important details are at least 2 blocks.
+- Model lying down: `--up z` (or `y`). Orientation: `--turn 1` to `3`.
+- STL has no color: use `--block`, or repaint afterwards by height or by area with `b.replace(..., box=...)`.
+- The result is a shell. `--solid` fills it, to cut it afterwards.
+- A converted model looks raw. Rework by hand what matters: eyes, edges, base, and a mixed material (`mix`) instead of a flat color.
 
-Une image donnée comme **inspiration** d'un bâtiment n'est pas un pixel art : la lire (proportions, travées, matières) et construire avec `composition.md`.
+An image given as **inspiration** for a building is not pixel art: read it (proportions, bays, materials) and build with `composition.md`.

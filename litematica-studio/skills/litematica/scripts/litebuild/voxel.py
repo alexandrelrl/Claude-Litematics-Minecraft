@@ -1,4 +1,4 @@
-"""Image -> pixel art et modele 3D (OBJ, STL, GLB) -> voxels, avec couleurs perceptuelles (OKLab)."""
+"""Image -> pixel art and 3D model (OBJ, STL, GLB) -> voxels, with perceptual colors (OKLab)."""
 import base64
 import json
 import math
@@ -18,7 +18,7 @@ DEFAULT_FAMILIES = ("concrete", "terracotta", "wool")
 # --- images -------------------------------------------------------------------
 
 class Image:
-    """Pixels RGBA lineaires en liste ; get(x, y) -> (r, g, b, a)."""
+    """Linear RGBA pixels as a list; get(x, y) -> (r, g, b, a)."""
 
     def __init__(s, w, h, px):
         s.w, s.h, s.px = w, h, px
@@ -27,7 +27,7 @@ class Image:
         return s.px[y * s.w + x]
 
     def resize(s, w, h):
-        """Moyenne de surface en lumiere lineaire : pas de moire ni de bords assombris."""
+        """Area average in linear light: no moire, no darkened edges."""
         L = [(i / 255) ** 2.2 for i in range(256)]
         out = []
         for j in range(h):
@@ -51,7 +51,7 @@ class Image:
         return Image(w, h, out)
 
     def crop_alpha(s):
-        """Retire les marges transparentes."""
+        """Removes the transparent margins."""
         ys = [i // s.w for i, p in enumerate(s.px) if p[3] > 127]
         xs = [i % s.w for i, p in enumerate(s.px) if p[3] > 127]
         if not xs:
@@ -69,7 +69,7 @@ def _png(d):
         if t == b"IHDR":
             w, h, bd, ct, _, _, il = struct.unpack(">IIBBBBB", c)
             if il:
-                raise ValueError("PNG entrelace")
+                raise ValueError("interlaced PNG")
         elif t == b"PLTE":
             plte = [tuple(c[i:i + 3]) for i in range(0, n, 3)]
         elif t == b"tRNS":
@@ -118,7 +118,7 @@ def _png(d):
 
 
 def load_image(src):
-    """Chemin ou octets. PNG lu nativement ; JPG/WebP/GIF via Pillow, sinon via Windows."""
+    """Path or bytes. PNG is read natively; JPG/WebP/GIF through Pillow, otherwise through Windows."""
     data = src if isinstance(src, (bytes, bytearray)) else Path(src).read_bytes()
     if data[:8] == b"\x89PNG\r\n\x1a\n":
         try:
@@ -134,7 +134,7 @@ def load_image(src):
         return Image(im.width, im.height, [tuple(raw[i:i + 4]) for i in range(0, len(raw), 4)])
     except ImportError:
         if os.name != "nt":
-            raise ValueError("Format non lu sans Pillow : convertir en PNG, ou `pip install pillow`.")
+            raise ValueError("Format not readable without Pillow: convert to PNG, or `pip install pillow`.")
     with tempfile.TemporaryDirectory() as t:
         a, b = Path(t) / "in.img", Path(t) / "out.png"
         a.write_bytes(data)
@@ -142,19 +142,19 @@ def load_image(src):
                "$b=New-Object Drawing.Bitmap($i,[int]($i.Width*$k),[int]($i.Height*$k)); $b.Save($env:LB_OUT,[Drawing.Imaging.ImageFormat]::Png); $b.Dispose(); $i.Dispose()")
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd], env={**os.environ, "LB_IN": str(a), "LB_OUT": str(b)}, capture_output=True, text=True, timeout=60)
         if not b.exists():
-            raise ValueError("Image illisible par Windows : la convertir en PNG. " + r.stderr[-200:])
+            raise ValueError("Windows cannot read this image: convert it to PNG. " + r.stderr[-200:])
         return _png(b.read_bytes())
 
 
-# --- correspondance des couleurs -------------------------------------------------
+# --- color matching --------------------------------------------------------------
 
 class Matcher:
-    """Couleur -> bloc. families : voir blocks.FAMILIES, ou liste explicite de noms/motifs."""
+    """Color -> block. families: see blocks.FAMILIES, or an explicit list of names/patterns."""
 
     def __init__(s, families=DEFAULT_FAMILIES, mc=DEFAULT_MC, face="side"):
         names = solid_blocks(list(families), mc)
         if not names:
-            raise ValueError(f"Palette vide : {families}")
+            raise ValueError(f"Empty palette: {families}")
         i = 0 if face == "up" else 1
         s.pal = [(n, oklab(BLOCKS[n]["c"][i])) for n in names]
         s.rgb = {n: BLOCKS[n]["c"][i] for n in names}
@@ -172,11 +172,11 @@ class Matcher:
 
 
 def pixel_art(src, width=None, height=None, name="Pixel art", orient="wall", families=DEFAULT_FAMILIES, dither=0.0, colors=None, background=None, mc=DEFAULT_MC, crop=True):
-    """Image -> mur (orient="wall", face au sud) ou sol (orient="floor", nord en haut).
+    """Image -> wall (orient="wall", facing south) or floor (orient="floor", north at the top).
 
-    dither : 0 pour logos, sprites et dessins ; 0.5 a 0.8 pour photos et degrades.
-    colors : nombre maximal de blocs differents (les moins utiles sont retires).
-    background : bloc de remplissage des zones transparentes, sinon vides."""
+    dither: 0 for logos, sprites and drawings; 0.5 to 0.8 for photos and gradients.
+    colors: maximum number of different blocks (the least useful are removed).
+    background: filler block for transparent areas, otherwise empty."""
     im = src if isinstance(src, Image) else load_image(src)
     if crop:
         im = im.crop_alpha()
@@ -190,7 +190,7 @@ def pixel_art(src, width=None, height=None, name="Pixel art", orient="wall", fam
     if colors:
         from collections import Counter
         use = Counter(m(p[:3]) for p in im.px if p[3] > 127)
-        while len(use) > colors:                    # retire le bloc dont l'absence coute le moins
+        while len(use) > colors:                    # removes the block whose absence costs the least
             labs = {n: l for n, l in m.pal if n in use}
             cost = lambda n: use[n] * min(dist2(labs[n], labs[o]) for o in use if o != n)
             m.pal = [(n, labs[n]) for n in use if n != min(use, key=cost)]
@@ -219,10 +219,10 @@ def pixel_art(src, width=None, height=None, name="Pixel art", orient="wall", fam
     return b
 
 
-# --- modeles 3D -----------------------------------------------------------------------
+# --- 3D models ------------------------------------------------------------------------
 
 class Mesh:
-    """Triangles : [(p0, p1, p2, uv ou None, matiere)] ; matiere = (rgb, Image ou None)."""
+    """Triangles: [(p0, p1, p2, uv or None, material)]; material = (rgb, Image or None)."""
 
     def __init__(s, tris, up="y"):
         s.tris, s.up = tris, up
@@ -355,16 +355,16 @@ def _glb(path):
 def load_mesh(path):
     ext = Path(path).suffix.lower()
     if ext not in (".obj", ".stl", ".glb", ".gltf"):
-        raise ValueError(f"Format 3D non gere : {ext}. Utiliser OBJ, STL, GLB ou glTF.")
+        raise ValueError(f"Unsupported 3D format: {ext}. Use OBJ, STL, GLB or glTF.")
     m = {".obj": _obj, ".stl": _stl}.get(ext, _glb)(path)
     if not m.tris:
-        raise ValueError("Aucun triangle dans ce modele.")
+        raise ValueError("No triangle in this model.")
     return m
 
 
-def voxelize(mesh, height=48, name="Modele 3D", families=DEFAULT_FAMILIES, up=None, turn=0, solid=False, block=None, mc=DEFAULT_MC):
-    """Maillage -> blocs. height : hauteur finale. up : axe vertical du modele (y ou z). turn : quarts de tour.
-    solid remplit l'interieur (utile si on veut creuser ensuite). block : matiere unique au lieu des couleurs."""
+def voxelize(mesh, height=48, name="3D model", families=DEFAULT_FAMILIES, up=None, turn=0, solid=False, block=None, mc=DEFAULT_MC):
+    """Mesh -> blocks. height: final height. up: vertical axis of the model (y or z). turn: quarter turns.
+    solid fills the inside (useful to carve it afterwards). block: single material instead of the colors."""
     if not isinstance(mesh, Mesh):
         mesh = load_mesh(mesh)
     up = up or mesh.up
@@ -402,7 +402,7 @@ def voxelize(mesh, height=48, name="Modele 3D", families=DEFAULT_FAMILIES, up=No
     b = Build(name, mc)
     b.checks = {"kind": "model"}
     for p, by in vox.items():
-        e = max(by.values(), key=lambda v: v[3])          # matiere dominante : pas de melange boueux aux jonctions
+        e = max(by.values(), key=lambda v: v[3])          # dominant material: no muddy mix at the joints
         b.set(*p, block or m(tuple(v / e[3] for v in e[:3])))
     if solid:
         size = [int((hi[i] - lo[i]) * k) + 1 for i in range(3)]

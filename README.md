@@ -1,55 +1,59 @@
 # Claude in Minecraft
 
-Parle à Claude depuis le chat de Minecraft et fais-lui créer des schematics [Litematica](https://github.com/maruohon/litematica), adaptés à ton monde.
+Talk to Claude from the Minecraft chat and have it create [Litematica](https://github.com/maruohon/litematica) schematics adapted to your world.
 
-> `/claude crée-moi une tour style cyberpunk autour de la farm à cactus`
+> `/claude create a cyberpunk tower around the cactus farm`
 
-Ce dépôt contient deux projets, utilisables l'un sans l'autre :
+This repository contains two projects, each usable without the other:
 
-| Dossier | Quoi | Où ça s'utilise |
+| Folder | What | Where it is used |
 |---|---|---|
-| [`claudecraft`](claudecraft) | **ClaudeCraft 1.6.0**, un mod Fabric côté client pour Minecraft Java 1.21.11 | en jeu, avec `/claude` |
-| [`litematica-studio`](litematica-studio) | **Litematica Studio 1.3.0**, un plugin Claude avec le moteur de construction | dans l'application Claude |
+| [`claudecraft`](claudecraft) | **ClaudeCraft 1.21.11**, a client-side Fabric mod for Minecraft Java 1.21.11 | in game, with `/claude` |
+| [`litematica-studio`](litematica-studio) | **Litematica Studio 1.4.0**, a Claude plugin with the building engine | in the Claude app |
 
-## Ce que ça fait
+The version number of the mod is the Minecraft version it is made for.
 
-- **Constructions en hologramme** : Claude écrit la construction, regarde des images du résultat et la corrige avant de la livrer. Il ne pose et ne casse aucun bloc.
-- **Adaptées au lieu** : il cherche l'endroit que tu cites parmi les blocs chargés et construit autour.
-- **Versions** : une modification remplace l'ancien hologramme, et tu peux revenir en arrière.
-- **Gestion des schematics** : charger, déplacer, décharger, supprimer. Chaque suppression demande ta confirmation dans un popup et passe par une corbeille.
-- **Modèle et effort** : choisis automatiquement selon la demande, ou imposés par toi.
-- **Images et modèles 3D** : pixel art et conversion de fichiers OBJ, STL ou GLB en blocs.
+## What it does
 
-## Installer le mod
+- **Builds as holograms**: Claude writes the build, looks at images of the result and corrects it before delivering. It does not place or break any block.
+- **Adapted to the place**: it looks for the spot you mention among the loaded blocks and builds around it.
+- **Versions**: a change replaces the old hologram, and you can go back.
+- **Schematic management**: load, move, unload, delete. Each deletion asks for your confirmation in a popup and goes through a trash.
+- **Model and effort**: chosen automatically for each request, or imposed by you.
+- **Pictures and 3D models**: pixel art, and conversion of OBJ, STL or GLB files into blocks.
 
-Il faut Windows, Fabric Loader, Claude Code connecté à ton compte et Python 3.9 ou plus. Litematica et MaLiLib servent à voir les hologrammes.
+Claude answers in the language you write in.
 
-1. Télécharge `claudecraft-1.6.0.jar` dans la [dernière version publiée](https://github.com/alexandrelrl/Claude-in-Minecraft/releases/latest), ou compile-le (voir plus bas).
-2. Place `claudecraft-1.6.0.jar` dans le dossier `mods` de ton profil.
-3. En jeu, tape `/claude installation`, puis `/claude salut`.
+## Installing the mod
 
-La [notice complète](claudecraft/resources/LISEZMOI.md) détaille les étapes, les commandes, les réglages et la confidentialité.
+You need Windows, Fabric Loader, Claude Code signed in to your account, and Python 3.9 or newer. Litematica and MaLiLib are used to see the holograms.
 
-## Installer le plugin
+1. Download `claudecraft-1.21.11.jar` from the [latest release](https://github.com/alexandrelrl/Claude-in-Minecraft/releases/latest), or compile it (see below).
+2. Put `claudecraft-1.21.11.jar` in the `mods` folder of your profile, in place of any older version.
+3. In game, type `/claude setup`, then `/claude hello`.
 
-Avec Claude Code, depuis ce dépôt :
+The [full guide](claudecraft/resources/claudecraft-guide.md) covers the steps, the commands, the settings and privacy.
+
+## Installing the plugin
+
+With Claude Code, from this repository:
 
 ```powershell
 & "$env:USERPROFILE\.local\bin\claude.exe" --plugin-dir .\litematica-studio
 ```
 
-Voir aussi [sa présentation](litematica-studio/README.md).
+See also [its presentation](litematica-studio/README.md).
 
-## Compiler le mod
+## Compiling the mod
 
-Le script n'utilise pas Gradle. Il se sert du Java du launcher officiel et des fichiers d'un profil Modrinth nommé `Litematica`, en 1.21.11 avec Litematica et MaLiLib, lancé au moins une fois. Pour un autre profil, change les chemins au début du script.
+The script does not use Gradle. It relies on the Java of the official launcher and on the files of a Modrinth profile named `Litematica`, in 1.21.11 with Litematica and MaLiLib, started at least once. For another profile, change the paths at the top of the script.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File claudecraft\build.ps1
 ```
 
-Le résultat est dans `claudecraft\build`. Le moteur partagé se modifie dans `litematica-studio` : le script le recopie dans le mod à chaque compilation.
+The result is in `claudecraft\build`. The shared engine is edited in `litematica-studio`: the script copies it into the mod at each compilation.
 
-## Licence
+## License
 
-[MIT](LICENSE). Projet indépendant, sans lien officiel avec Anthropic, Mojang ou Microsoft.
+[MIT](LICENSE). Independent project, not affiliated with Anthropic, Mojang or Microsoft.

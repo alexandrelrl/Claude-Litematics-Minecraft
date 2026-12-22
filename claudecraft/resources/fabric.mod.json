@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "claudecraft",
-  "version": "1.6.0",
+  "version": "1.21.11",
   "name": "ClaudeCraft",
-  "description": "Parle à Claude avec /claude et génère des schematics Litematica adaptés à ton monde, avec le moteur Litematica Studio intégré.",
+  "description": "Talk to Claude with /claude and generate Litematica schematics adapted to your world, with the Litematica Studio engine built in.",
   "environment": "client",
   "entrypoints": { "client": ["claudecraft.ClaudeCraft"] },
   "mixins": ["claudecraft.mixins.json"],

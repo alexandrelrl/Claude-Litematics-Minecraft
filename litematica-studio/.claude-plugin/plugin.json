@@ -1,7 +1,7 @@
 {
   "name": "litematica-studio",
   "displayName": "Litematica Studio",
-  "version": "1.3.0",
-  "description": "Génère de belles constructions Minecraft au format .litematic : cahier des charges vérifié, blocs validés selon la version, rendu d'images pour corriger avant de livrer, pixel art, modèles 3D, construction dans ton monde ouvert et historique des versions.",
+  "version": "1.4.0",
+  "description": "Generates beautiful Minecraft builds in the .litematic format: checked requirements, blocks validated for the version, rendered images to correct before delivering, pixel art, 3D models, building in your open world and version history.",
   "keywords": ["minecraft", "litematica", "schematic", "voxel", "pixel-art"]
 }

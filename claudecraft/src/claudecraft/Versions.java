@@ -17,21 +17,21 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Every delivered version of every construction, in atelier/NAME/versions: v1.litematic, v1.py, index.json.
+ * Every delivered version of every construction, in workshop/NAME/versions: v1.litematic, v1.py, index.json.
  * The schematics folder only ever holds the current one, claude_NAME.litematic.
  */
 final class Versions {
     /** Field names are the ones the Python tools read. */
     static final class Version {
         int n;
-        String nom;
+        String name;
         long date;
-        String demande;
-        /** claude, joueur (edited by hand) or ancienne (made before the history existed). */
-        String origine;
+        String request;
+        /** claude, player (edited by hand) or old (made before the history existed). */
+        String origin;
         /** null when unknown */
-        int[] taille;
-        int blocs;
+        int[] size;
+        int blocks;
         /** Lowest corner, in the coordinates of the script. */
         int[] min = {0, 0, 0};
         /** Set when those coordinates are the world's own. */
@@ -39,7 +39,7 @@ final class Versions {
     }
 
     private static final class Index {
-        int courante;
+        int current;
         List<Version> versions = new ArrayList<>();
     }
 
@@ -58,7 +58,7 @@ final class Versions {
             try {
                 i = GSON.fromJson(Files.readString(file), Index.class);
             } catch (JsonParseException e) {
-                throw new IOException("historique illisible : " + file, e);
+                throw new IOException("unreadable history: " + file, e);
             }
         }
         index = i == null ? new Index() : i;
@@ -89,7 +89,7 @@ final class Versions {
         }
     }
 
-    /** Same rule as slug() in serveur.py. */
+    /** Same rule as slug() in server.py. */
     static String slug(String name) {
         String s = Normalizer.normalize(name, Normalizer.Form.NFD).replaceAll("[^\\x00-\\x7F]", "").toLowerCase(java.util.Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
@@ -119,13 +119,13 @@ final class Versions {
     }
 
     Version current() {
-        return get(index.courante);
+        return get(index.current);
     }
 
     /** The version to return to when the player gives no number. */
     Version previous() {
         Version best = null;
-        for (Version v : index.versions) if (v.n < index.courante && (best == null || v.n > best.n)) best = v;
+        for (Version v : index.versions) if (v.n < index.current && (best == null || v.n > best.n)) best = v;
         return best;
     }
 
@@ -137,13 +137,13 @@ final class Versions {
         Files.copy(litematic, file(v), StandardCopyOption.REPLACE_EXISTING);
         if (script != null && Files.exists(script)) Files.copy(script, dir().resolve("v" + v.n + ".py"), StandardCopyOption.REPLACE_EXISTING);
         index.versions.add(v);
-        index.courante = v.n;
+        index.current = v.n;
         save();
         return v;
     }
 
     void select(Version v) throws IOException {
-        index.courante = v.n;
+        index.current = v.n;
         save();
     }
 
@@ -160,15 +160,15 @@ final class Versions {
         else Files.writeString(home.resolve("build.py"), "b = Build.load(\"version-" + v.n + "\")\n\nb.save()\n");
         Files.copy(file(v), home.resolve("plan.litematic"), StandardCopyOption.REPLACE_EXISTING);
         JsonObject report = new JsonObject();
-        report.addProperty("nom", v.nom);
-        report.add("erreurs", GSON.toJsonTree(List.of()));
-        report.add("alertes", GSON.toJsonTree(List.of()));
-        report.add("taille", GSON.toJsonTree(v.taille == null ? new int[]{0, 0, 0} : v.taille));
-        report.addProperty("blocs", v.blocs);
+        report.addProperty("name", v.name);
+        report.add("errors", GSON.toJsonTree(List.of()));
+        report.add("warnings", GSON.toJsonTree(List.of()));
+        report.add("size", GSON.toJsonTree(v.size == null ? new int[]{0, 0, 0} : v.size));
+        report.addProperty("blocks", v.blocks);
         report.add("min", GSON.toJsonTree(v.min));
         report.addProperty("mc", "1.21.11");
         if (v.dimension != null) report.addProperty("dimension", v.dimension);
-        Files.writeString(home.resolve("rapport.json"), report.toString());
+        Files.writeString(home.resolve("report.json"), report.toString());
     }
 
     /**
@@ -185,9 +185,9 @@ final class Versions {
             return null;
         }
         Version v = new Version();
-        v.nom = now.nom;
-        v.origine = "joueur";
-        v.demande = "modifiée à la main";
+        v.name = now.name;
+        v.origin = "player";
+        v.request = "edited by hand";
         v.min = now.min.clone();
         v.dimension = now.dimension;
         add(v, file, null);
@@ -213,10 +213,10 @@ final class Versions {
         sorted.sort(Comparator.comparing(p -> times.get(old.indexOf(p))));
         for (Path p : sorted) {
             Version v = new Version();
-            v.nom = name;
-            v.origine = "ancienne";
+            v.name = name;
+            v.origin = "old";
             v.min = min.clone();
-            v.demande = p.getFileName().toString();
+            v.request = p.getFileName().toString();
             v.date = times.get(old.indexOf(p)).toMillis();
             add(v, p, null);
         }

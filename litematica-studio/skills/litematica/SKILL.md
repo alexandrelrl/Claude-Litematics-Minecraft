@@ -1,113 +1,115 @@
 ---
 name: litematica
-description: Génère, modifie, contrôle et prévisualise des fichiers .litematic (mod Litematica, Minecraft Java) avec un moteur qui valide chaque bloc, connecte escaliers et clôtures, et rend des images à inspecter avant livraison. À utiliser dès que l'utilisateur veut une construction, un build, un schéma ou un schematic Minecraft (maison, tour, château, ville, statue, dragon, arbre, île, terrain), un pixel art en blocs, la conversion d'une image ou d'un modèle 3D (OBJ, STL, GLB) en blocs, ou veut retoucher, analyser, comparer ou améliorer un .litematic existant, même s'il ne nomme pas Litematica. Use for any Minecraft build, schematic, voxel or block pixel-art request.
+description: Generates, edits, checks and previews .litematic files (Litematica mod, Minecraft Java) with an engine that validates every block, connects stairs and fences, and renders images to inspect before delivery. Use it as soon as the user wants a Minecraft construction, build or schematic (house, tower, castle, city, statue, dragon, tree, island, terrain), block pixel art, the conversion of an image or a 3D model (OBJ, STL, GLB) into blocks, or wants to touch up, analyze, compare or improve an existing .litematic, even if they do not name Litematica and whatever language they write in (construction, maison, tour, château, schéma Minecraft...).
 ---
 
 # Litematica Studio
 
-Une construction Minecraft échoue pour deux raisons : Claude l'écrit **sans la voir**, et il perd des exigences en route. Ce skill règle les deux : la demande devient un cahier des charges vérifié par le code, et chaque étape se juge sur une image.
+A Minecraft build fails for two reasons: Claude writes it **without seeing it**, and it loses requirements along the way. This skill solves both: the request becomes a list of requirements checked by the code, and each step is judged on an image.
 
-Le moteur est dans `scripts/litebuild` (à côté de ce fichier, soit `${CLAUDE_PLUGIN_ROOT}/skills/litematica/scripts`). Python 3.9+, aucune dépendance. Ne pas réécrire un encodeur NBT ni un moteur de rendu : tout est là et testé.
+Answer in the user's language.
 
-Python sous Windows : si `python` ouvre le Microsoft Store, essayer `py`, puis `%LOCALAPPDATA%\Programs\Python\Python3*\python.exe`. S'il manque vraiment, proposer `winget install Python.Python.3.13 --scope user`.
+The engine is in `scripts/litebuild` (next to this file, that is `${CLAUDE_PLUGIN_ROOT}/skills/litematica/scripts`). Python 3.9+, no dependency. Do not rewrite an NBT encoder or a renderer: everything is there and tested.
 
-## Méthode
+Python on Windows: if `python` opens the Microsoft Store, try `py`, then `%LOCALAPPDATA%\Programs\Python\Python3*\python.exe`. If it is really missing, suggest `winget install Python.Python.3.13 --scope user`.
 
-### 1. Cahier des charges
-Relever **chaque** exigence de la demande : dimensions, style, éléments cités, blocs voulus ou refusés, version, orientation, contraintes du lieu (intérieur existant, ferme à envelopper). Chacune devient une vérification `b.spec(...)`, une partie nommée `b.part(...)`, ou un point à contrôler à l'œil.
+## Method
 
-- « 21 par 15 » désigne en général les murs, pas le débord du toit : le vérifier avec `part_size={"murs": (21, None, 15)}`. `size` mesure le fichier entier.
-- Demander seulement ce qui change le volume ou le style et que rien n'indique (au plus 2 ou 3 questions, groupées). Sinon choisir, et dire les choix en une ligne.
-- Version par défaut : 1.21.11. Si l'utilisateur joue ailleurs, passer `mc="..."` : les blocs diffèrent d'une version à l'autre et le moteur refuse ceux qui n'existent pas.
-- Si une photo ou un dessin est fourni, en noter les proportions (largeur/hauteur, nombre de travées, pente du toit) avant de coder.
+### 1. Requirements
+List **every** requirement of the request: dimensions, style, elements mentioned, blocks wanted or refused, version, orientation, constraints of the place (existing interior, farm to wrap). Each becomes a `b.spec(...)` check, a named `b.part(...)`, or a point to check by eye.
 
-### 1 bis. Construire dans le monde du joueur
-Si la demande cite un lieu existant (« autour de ma farm à cactus ») et que Python tourne sur le PC du joueur, Minecraft ouvert avec le mod ClaudeCraft 1.2 :
+- "21 by 15" usually means the walls, not the roof overhang: check it with `part_size={"walls": (21, None, 15)}`. `size` measures the whole file.
+- Only ask what changes the volume or the style and that nothing indicates (2 or 3 questions at most, grouped). Otherwise choose, and state the choices in one line.
+- Default version: 1.21.11. If the user plays another one, pass `mc="..."`: blocks differ between versions and the engine refuses the ones that do not exist.
+- If a photo or a drawing is provided, note its proportions (width/height, number of bays, roof pitch) before coding.
 
-1. `lb.py world where` : position, dimension, bloc visé. `lb.py world find cactus hopper` : groupes de blocs avec coordonnées. Entre plusieurs groupes, préférer le plus dense, entouré de blocs posés par un joueur.
-2. `lb.py world capture ferme.json X0 Y0 Z0 X1 Y1 Z1` : copie la zone et la montre. Prévoir 15 à 25 blocs de marge, dix sous le sol, et la hauteur du futur bâtiment (1,2 million de blocs au plus).
-3. Dans le script, juste après `Build(...)` : `t = b.site("ferme.json")`. Les coordonnées deviennent celles du monde ; `t.tops()` donne le sol. `b.protect(...)` interdit de toucher à l'existant. `save()` ajoute une image `_site.png` du bâtiment dans son terrain.
-4. Après `install`, `lb.py holo load fichier.litematic --at X Y Z` l'affiche au bon endroit, avec l'origine `b.bounds()[0]`. Avec une version plus ancienne du mod, donner cette origine au joueur.
+### 1b. Building in the player's world
+If the request mentions an existing place ("around my cactus farm") and Python runs on the player's PC, with Minecraft open and the ClaudeCraft mod installed:
 
-Sans le mod, demander au joueur d'enregistrer la zone avec Litematica (« Save area as schematic ») et partir de ce fichier avec `Build.load`.
+1. `lb.py world where`: position, dimension, targeted block. `lb.py world find cactus hopper`: groups of blocks with coordinates. Between several groups, prefer the densest one, surrounded by blocks placed by a player.
+2. `lb.py world capture farm.json X0 Y0 Z0 X1 Y1 Z1`: copies the zone and shows it. Plan a margin of 15 to 25 blocks, ten below the ground, and the height of the future building (1.2 million blocks at most).
+3. In the script, right after `Build(...)`: `t = b.site("farm.json")`. The coordinates become those of the world; `t.tops()` gives the ground. `b.protect(...)` forbids touching what exists. `save()` adds a `_site.png` image of the building in its terrain.
+4. After `install`, `lb.py holo load file.litematic --at X Y Z` shows it at the right place, with the origin `b.bounds()[0]`.
 
-### 2. Lire la bonne référence
-- Bâtiment, ville, intérieur : `references/composition.md`, puis le style voulu dans `references/styles.md`
-- Créature, statue, arbre, terrain, île : `references/organique.md`
-- Image ou modèle 3D : `references/pixelart-3d.md`
-- Signatures des fonctions : `references/api.md`
+Without the mod, ask the player to save the area with Litematica ("Save area as schematic") and start from that file with `Build.load`.
 
-`examples/` contient trois scripts complets et soignés (maison, tour, dragon). Lire le plus proche pour la méthode et le niveau de finition attendu, sans en recopier la composition.
+### 2. Read the right reference
+- Building, city, interior: `references/composition.md`, then the wanted style in `references/styles.md`
+- Creature, statue, tree, terrain, island: `references/organic.md`
+- Image or 3D model: `references/pixelart-3d.md`
+- Function signatures: `references/api.md`
 
-### 3. Volumes d'abord
-Écrire `build.py` dans le dossier de travail de l'utilisateur, avec les volumes seuls (blocs pleins, sans détail), et rendre une image. La silhouette doit être intéressante **avant** tout détail : si c'est une boîte, aucun ornement ne la sauvera. Corriger ici coûte dix lignes ; plus tard, tout le script.
+`examples/` contains three complete, careful scripts (house, tower, dragon). Read the closest one for the method and the expected level of finish, without copying its composition.
+
+### 3. Volumes first
+Write `build.py` in the user's working folder, with the volumes alone (full blocks, no detail), and render an image. The silhouette must be interesting **before** any detail: if it is a box, no ornament will save it. Correcting here costs ten lines; later, the whole script.
 
 ```python
 import sys
-sys.path.insert(0, r"CHEMIN/VERS/skills/litematica/scripts")
+sys.path.insert(0, r"PATH/TO/skills/litematica/scripts")
 from litebuild import Build, kit, mix, gradient
 
-b = Build("Auberge", mc="1.21.11", description="...")
-b.spec(kind="building", part_size={"murs": (21, None, 15)}, must_have={"*_door": 1, "lantern": 6},
-       forbid=["*_wool"], parts=["murs", "toit", "enseigne"])
+b = Build("Inn", mc="1.21.11", description="...")
+b.spec(kind="building", part_size={"walls": (21, None, 15)}, must_have={"*_door": 1, "lantern": 6},
+       forbid=["*_wool"], parts=["walls", "roof", "sign"])
 
 STONE = mix({"stone_bricks": 6, "andesite": 2, "cracked_stone_bricks": 1}, scale=3)
-with b.part("murs"):
+with b.part("walls"):
     b.walls(0, 0, 0, 20, 4, 14, STONE)
-with b.part("toit"):
+with b.part("roof"):
     kit.roof(b, 0, 0, 20, 14, 5, "dark_oak_planks", axis="x", overhang=1, trim="spruce_planks", gable="calcite")
-b.save("auberge.litematic")      # signale ici la porte, les lanternes et l'enseigne encore absentes
+b.save("inn.litematic")      # reports here the door, the lanterns and the sign still missing
 ```
 
-Repère : x = est, y = haut, z = sud. La façade principale regarde le sud, sauf demande contraire.
+Axes: x = east, y = up, z = south. The main facade faces south unless asked otherwise.
 
-### 4. Détailler, regarder, corriger
-`b.save()` écrit le `.litematic`, le relit pour vérifier, imprime l'audit et produit une planche `.png` : deux angles, deux élévations, le plan, et la nuit s'il y a des lumières. **Ouvrir cette image à chaque passe** : l'audit ne voit que des défauts mesurables, pas la laideur. Pour un détail : `lb.py render fichier.litematic -v iso-SW south y=6 --box x0 y0 z0 x1 y1 z1`.
+### 4. Detail, look, correct
+`b.save()` writes the `.litematic`, reads it back to verify it, prints the audit and produces a `.png` sheet: two angles, two elevations, the plan, and the night if there are lights. **Open this image at every pass**: the audit only sees measurable flaws, not ugliness. For a detail: `lb.py render file.litematic -v iso-SW south y=6 --box x0 y0 z0 x1 y1 z1`.
 
-Se demander à chaque passe, image sous les yeux :
-1. La silhouette se reconnaît-elle, ou est-ce un parallélépipède ?
-2. Chaque façade a-t-elle trois plans (structure en saillie, mur, ouvertures en retrait) ? L'élévation assombrit ce qui recule : une façade d'un seul ton est plate.
-3. L'arrière et les côtés sont-ils aussi soignés que l'avant ?
-4. Les matières se lisent-elles (principal, structure, accent), sans bruit ni aplat ?
-5. La vue de nuit met-elle la forme en valeur ?
-6. Un joueur de 1,8 bloc y vit-il ? Portes, escaliers, plafonds, accès aux étages.
-7. Chaque élément demandé est-il visible et reconnaissable ?
+At each pass, with the image in front of you, ask:
+1. Is the silhouette recognizable, or is it a box?
+2. Does each facade have three planes (projecting structure, wall, recessed openings)? The elevation darkens what is further back: a facade with a single shade is flat.
+3. Are the back and the sides as careful as the front?
+4. Are the materials readable (main, structure, accent), without noise or flat areas?
+5. Does the night view flatter the shape?
+6. Could a 1.8-block player live there? Doors, stairs, ceilings, access to the floors.
+7. Is every requested element visible and recognizable?
 
-Nommer les deux ou trois défauts les plus visibles, les corriger, relancer. Prévoir au moins deux passes après le premier rendu complet ; s'arrêter quand la liste ne contient plus que des détails de goût.
+Name the two or three most visible flaws, fix them, run again. Plan at least two passes after the first complete render; stop when the list only contains matters of taste.
 
-### 5. Livrer
-Aucune ligne `ERREUR` ne doit rester. Une `alerte` se corrige ou s'assume, en le disant. Reprendre ensuite la demande d'origine point par point.
+### 5. Deliver
+No `ERROR` line may remain. A `warning` is fixed or accepted, and mentioned. Then go through the original request point by point.
 
-- Sur le PC de l'utilisateur : `lb.py dirs` trouve ses dossiers `schematics` et `lb.py install fichier.litematic` l'y installe. Garder le même nom d'une version à l'autre : l'ancien fichier part dans l'historique, hors de la liste de Litematica. Jeu ouvert avec ClaudeCraft 1.5 : l'hologramme affiché est rafraîchi tout seul. Sinon, dire au joueur de décharger l'ancien (touche M, « Loaded Schematics ») puis de recharger le fichier. Le faire si l'utilisateur l'a demandé, sinon le proposer.
-- Dans le chat : donner le `.litematic`, l'image et la liste des matériaux en téléchargement.
-- Montrer l'image. Donner taille, version et nombre de blocs. Rappeler le chargement : touche M, puis « Load Schematics ».
-- Ne pas prétendre avoir testé en jeu : le moteur vérifie le fichier, les blocs et leurs connexions, pas le comportement dans une partie.
+- On the user's PC: `lb.py dirs` finds their `schematics` folders and `lb.py install file.litematic` installs it there. Keep the same name from one version to the next: the old file goes to the history, outside Litematica's list. With the game open and ClaudeCraft: the hologram being shown is refreshed automatically. Otherwise, tell the player to unload the old one (M key, "Loaded Schematics") and then load the file again. Do it if the user asked for it, otherwise suggest it.
+- In the chat: give the `.litematic`, the image and the list of materials as downloads.
+- Show the image. Give the size, version and number of blocks. Remind them how to load it: M key, then "Load Schematics".
+- Do not claim to have tested in game: the engine checks the file, the blocks and their connections, not how they behave in a world.
 
-## Gérer les fichiers et hologrammes du joueur
-Jeu ouvert avec ClaudeCraft 1.5 : `lb.py holo list` montre ce qui est chargé et où, `holo load auberge.litematic [--at X Y Z] [--rotate 90]` affiche ou déplace, `holo unload auberge.litematic` (ou `--all`) retire l'hologramme en gardant le fichier, `holo delete auberge.litematic` supprime le fichier et son hologramme (depuis le mod 1.6, le joueur doit cliquer Oui dans un popup en jeu : le prévenir, tout mettre dans une seule commande, et ne pas insister s'il refuse), `holo recover` annule.
+## Managing the player's files and holograms
+Game open with ClaudeCraft: `lb.py holo list` shows what is loaded and where, `holo load inn.litematic [--at X Y Z] [--rotate 90]` shows or moves, `holo unload inn.litematic` (or `--all`) removes the hologram and keeps the file, `holo delete inn.litematic` deletes the file and its hologram (the player must click Yes in a popup in game: tell them, put everything in a single command, and do not insist if they refuse), `holo recover` undoes it.
 
-Ne supprimer que les fichiers désignés par le joueur ; si plusieurs peuvent correspondre, demander. Passer par `holo delete`, qui a une corbeille, plutôt que d'effacer le fichier directement. Jeu fermé : supprimer un fichier reste possible sur demande explicite, mais c'est définitif, donc le confirmer avant.
+Only delete the files the player points out; if several could match, ask. Go through `holo delete`, which has a trash, rather than erasing the file directly. Game closed: deleting a file remains possible on explicit request, but it is permanent, so confirm it first.
 
-## Revenir en arrière
-`lb.py versions auberge` liste les versions installées, `lb.py restore auberge` remet la précédente et `lb.py restore auberge 2` la version 2. Rien n'est perdu : la version quittée reste dans l'historique. Garder aussi une copie de `build.py` par version livrée, pour repartir du bon script.
+## Going back
+`lb.py versions inn` lists the installed versions, `lb.py restore inn` puts back the previous one and `lb.py restore inn 2` version 2. Nothing is lost: the version you leave stays in the history. Also keep a copy of `build.py` for each delivered version, to start again from the right script.
 
-## Retoucher sans casser
-C'est là que les demandes se perdent. Garder `build.py` à côté du fichier : on modifie une partie et on relance. Chaque `part()` a son propre aléatoire (`b.rng`), donc changer le toit ne remélange pas les murs.
+## Changing without breaking
+This is where requests get lost. Keep `build.py` next to the file: change one part and run it again. Each `part()` has its own randomness (`b.rng`), so changing the roof does not reshuffle the walls.
 
-1. Garder l'ancienne version sous un autre nom.
-2. Ne modifier que la partie concernée.
-3. `lb.py diff avant.litematic apres.litematic --allowed x0 y0 z0 x1 y1 z1 -o diff.png` : la commande échoue si quelque chose a bougé hors de la zone demandée.
+1. Keep the old version under another name.
+2. Change only the part concerned.
+3. `lb.py diff before.litematic after.litematic --allowed x0 y0 z0 x1 y1 z1 -o diff.png`: the command fails if something moved outside the requested area.
 
-Fichier sans script (créé par l'utilisateur ou téléchargé) : `b = Build.load("x.litematic")`, éditer, `b.save("x_v2.litematic")`. Seuls les blocs touchés et leurs voisins sont recalculés ; coffres, panneaux et entités sont conservés. Toujours commencer par `lb.py info` et `lb.py render` pour voir ce qu'on modifie.
+File without a script (made by the user or downloaded): `b = Build.load("x.litematic")`, edit, `b.save("x_v2.litematic")`. Only the touched blocks and their neighbors are recomputed; chests, signs and entities are kept. Always start with `lb.py info` and `lb.py render` to see what you are changing.
 
-## Pièges
-- **Bloc deviné** : `lb.py blocks copper stairs` liste les vrais noms. Exemple : `black_concrete_stairs` n'existe pas en 1.21.11, seulement à partir de 26.3.
-- **Couleur devinée** : `lb.py color "#c0392b"` donne les blocs les plus proches, `lb.py color deepslate_tiles white_concrete -n 6` un dégradé.
-- **Aléatoire bloc par bloc** : effet « poivre et sel ». `mix(..., scale=3)` fait des plaques d'usure crédibles.
-- **Copier-coller de façade** : répéter un module avec `stamp()`, puis varier (fenêtre éteinte, balcon, volet) par groupes, jamais au hasard complet.
-- **Pièce posée une demi-hauteur trop haut** : au-dessus d'une dalle basse, le bloc suivant flotte. L'audit ne le voit pas, l'élévation `south` ou `east` si.
-- **Toits qui se croisent** (lucarne, tourelle, aile) : le second remplace des blocs du premier et peut le percer. L'audit ne le voit pas : chercher des points de ciel dans le toit sur l'image, et remettre les blocs du premier toit aux raccords (voir la lucarne de `maison_medievale.py`).
-- **Aperçu** : si une image étrangère au plugin porte déjà le nom `x.png`, l'aperçu s'appelle `x_apercu.png`. Lire la ligne « Fichiers : » pour ouvrir le bon.
-- **États à la main** : inutile de calculer la forme d'un escalier d'angle, d'une vitre ou d'un muret, `save()` s'en charge.
-- **Redstone** : le moteur place les blocs mais ne simule rien. Prévenir que le mécanisme est à tester en jeu.
-- **Très gros volumes** : 1 million de blocs prend environ 10 s. Au-delà de 2 millions, creuser les intérieurs.
+## Pitfalls
+- **Guessed block**: `lb.py blocks copper stairs` lists the real names. Example: `black_concrete_stairs` does not exist in 1.21.11, only from 26.3 on.
+- **Guessed color**: `lb.py color "#c0392b"` gives the closest blocks, `lb.py color deepslate_tiles white_concrete -n 6` a gradient.
+- **Block-by-block randomness**: "salt and pepper" effect. `mix(..., scale=3)` makes believable patches of wear.
+- **Copy-pasted facade**: repeat a module with `stamp()`, then vary it (dark window, balcony, shutter) by groups, never completely at random.
+- **Piece placed half a block too high**: above a bottom slab, the next block floats. The audit does not see it, the `south` or `east` elevation does.
+- **Crossing roofs** (dormer, turret, wing): the second one replaces blocks of the first and can pierce it. The audit does not see it: look for spots of sky in the roof on the image, and put the blocks of the first roof back at the joints (see the dormer of `medieval_house.py`).
+- **Preview**: if an image that does not come from the plugin is already named `x.png`, the preview is named `x_preview.png`. Read the "Files:" line to open the right one.
+- **States by hand**: no need to compute the shape of a corner stair, a pane or a wall, `save()` takes care of it.
+- **Redstone**: the engine places the blocks but simulates nothing. Warn that the mechanism has to be tested in game.
+- **Very large volumes**: 1 million blocks takes about 10 s. Beyond 2 million, hollow out the interiors.

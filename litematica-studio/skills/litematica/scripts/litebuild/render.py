@@ -1,5 +1,5 @@
-"""Rendu PNG sans dependance : vues isometriques, elevations, plans, coupes, nuit.
-C'est ce qui permet a Claude de VOIR la construction avant de la livrer."""
+"""PNG rendering without dependency: isometric views, elevations, plans, sections, night.
+This is what lets Claude SEE the build before delivering it."""
 import math
 import struct
 import zlib
@@ -11,7 +11,7 @@ from .geometry import rand
 
 SKY = (206, 222, 238)
 NIGHT = (16, 18, 34)
-SIGNATURE = b"Software\0litebuild"       # marque nos PNG : seuls ceux-la peuvent etre remplaces sans demander
+SIGNATURE = b"Software\0litebuild"       # marks our PNGs: only those may be replaced without asking
 _FONT = {c: v for c, v in zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-=+.:/x ", (
     0b010101111101101, 0b110101110101110, 0b011100100100011, 0b110101101101110, 0b111100110100111, 0b111100110100100, 0b011100101101011, 0b101101111101101,
     0b111010010010111, 0b001001001101010, 0b101101110101101, 0b100100100100111, 0b101111111101101, 0b110101101101101, 0b010101101101010, 0b110101110100100,
@@ -22,7 +22,7 @@ _FONT = {c: v for c, v in zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-=+.:/x ", (
 
 
 class Img:
-    """Image en trois plans : un remplissage ou un melange de ligne reste une operation d'octets."""
+    """Image in three planes: filling or blending a row stays a byte operation."""
 
     def __init__(s, w, h, bg):
         s.w, s.h = w, h
@@ -76,7 +76,7 @@ def _shade(c, k):
 
 
 def light_map(b, limit=400000):
-    """Niveau de lumiere des cases vides, propage depuis les sources."""
+    """Light level of the empty cells, spread from the sources."""
     lv, q = {}, deque()
     for p, st in b.blocks.items():
         n = st.lum
@@ -98,7 +98,7 @@ def light_map(b, limit=400000):
 
 
 def _spans(poly):
-    """Lignes (dy, x0, x1) d'un polygone convexe en pixels."""
+    """Rows (dy, x0, x1) of a convex polygon in pixels."""
     ys = [p[1] for p in poly]
     out = []
     for y in range(math.floor(min(ys)), math.ceil(max(ys))):
@@ -114,9 +114,9 @@ def _spans(poly):
 
 
 def iso(b, view="SE", px=None, night=False, box=None, max_px=1100, highlight=None, lights=None):
-    """Vue isometrique. view = coin d'ou l'on regarde (SE, SW, NW, NE). box coupe la scene."""
+    """Isometric view. view = corner we look from (SE, SW, NW, NE). box cuts the scene."""
     k = {"SE": 0, "SW": 1, "NW": 2, "NE": 3}[view]
-    # repere camera : u et v croissent vers l'observateur
+    # camera frame: u and v grow towards the viewer
     T = [lambda x, z: (x, z), lambda x, z: (z, -x), lambda x, z: (-x, -z), lambda x, z: (-z, x)][k]
     U = {0: (1, 0), 1: (0, 1), 2: (-1, 0), 3: (0, -1)}[k]
     V = {0: (0, 1), 1: (-1, 0), 2: (0, -1), 3: (1, 0)}[k]
@@ -173,7 +173,7 @@ def iso(b, view="SE", px=None, night=False, box=None, max_px=1100, highlight=Non
         return g
 
     def sun(x, y, z):
-        """Ombre portee : le soleil vient de la gauche, en hauteur."""
+        """Cast shadow: the sun comes from the left, high up."""
         for i in range(1, 15):
             j = i * 2 // 3
             if get((x + V[0] * j - U[0] * (i // 3), y + i, z + V[1] * j - U[1] * (i // 3)), AIR).opaque:
@@ -191,7 +191,7 @@ def iso(b, view="SE", px=None, night=False, box=None, max_px=1100, highlight=Non
                 if not f[i] and g[4 + i]:
                     continue
                 n = (x + d[0], y + d[1], z + d[2])
-                # occlusion ambiante : voisins de la case devant la face
+                # ambient occlusion: neighbors of the cell in front of the face
                 a, c = [e for e in ((1, 0, 0), (0, 1, 0), (0, 0, 1)) if not (e[0] and d[0] or e[1] and d[1] or e[2] and d[2])]
                 occ = sum(get((n[0] + s_ * e[0], n[1] + s_ * e[1], n[2] + s_ * e[2]), AIR).opaque for e in (a, c) for s_ in (1, -1))
                 k_ = base * jit * (1 - .07 * occ)
@@ -219,8 +219,8 @@ _FACE = {"south": (lambda x, y, z: (x, y, z)), "north": (lambda x, y, z: (-x, y,
 
 
 def flat(b, face="south", px=None, box=None, max_px=900, grid=True):
-    """Elevation (south, north, east, west) ou plan vu de dessus (top). Plus c'est loin, plus c'est sombre :
-    une facade d'une seule teinte de profondeur est une facade plate."""
+    """Elevation (south, north, east, west) or plan seen from above (top). The further, the darker:
+    a facade with a single shade of depth is a flat facade."""
     M = _FACE[face]
     side = "up" if face == "top" else face
     cells = {}
@@ -270,13 +270,13 @@ def flat(b, face="south", px=None, box=None, max_px=900, grid=True):
 
 
 def slice_y(b, y, **kw):
-    """Plan coupe a la hauteur y : montre pieces, epaisseurs et circulation."""
+    """Section plan at height y: shows rooms, thicknesses and circulation."""
     lo, hi = b.bounds()
     return flat(b, "top", box=(lo[0], y, lo[2], hi[0], y, hi[2]), **kw)
 
 
 def view(b, spec, **kw):
-    """spec : iso-SE, iso-NW, night-SE, south, north, east, west, top, y=12"""
+    """spec: iso-SE, iso-NW, night-SE, south, north, east, west, top, y=12"""
     if spec.startswith("iso"):
         return iso(b, spec[4:] or "SE", **kw)
     if spec.startswith("night"):
@@ -287,7 +287,7 @@ def view(b, spec, **kw):
 
 
 def compose(images, bg=(244, 245, 248), gap=14, max_w=2000):
-    """Planche : images = [(titre, Img)]."""
+    """Sheet: images = [(title, Img)]."""
     rows, cur, w = [], [], gap
     for t, im in images:
         if cur and w + im.w + gap > max_w:
@@ -310,16 +310,16 @@ def compose(images, bg=(244, 245, 248), gap=14, max_w=2000):
 
 
 def preview_path(path):
-    """Ou ecrire l'apercu d'un .litematic sans ecraser une image qui ne vient pas de litebuild (logo.png converti en logo.litematic)."""
+    """Where to write the preview of a .litematic without overwriting an image that does not come from litebuild (logo.png converted to logo.litematic)."""
     path = Path(path)
     p, n = path.with_suffix(".png"), 1
     while p.exists() and SIGNATURE not in p.read_bytes()[:200]:
-        p, n = path.with_name(f"{path.stem}_apercu{'' if n == 1 else n}.png"), n + 1
+        p, n = path.with_name(f"{path.stem}_preview{'' if n == 1 else n}.png"), n + 1
     return p
 
 
 def sheet(b, path, views=None):
-    """Planche de controle : deux angles opposes, deux elevations, plan, et nuit s'il y a des lumieres."""
+    """Check sheet: two opposite angles, two elevations, plan, and night if there are lights."""
     lit = sum(1 for _, st in b.solid() if light(st) > 6)
     views = views or ["iso-SE", "iso-NW", "south", "east", "top"] + (["night-SE"] if lit else [])
     size = 760 if len(views) > 3 else 1000
@@ -331,7 +331,7 @@ def sheet(b, path, views=None):
 
 
 def site_sheet(b, path, margin=10):
-    """La construction posee dans le terrain capture : deux angles, le plan de dessus et une coupe au-dessus du sol."""
+    """The build placed in the captured terrain: two angles, the plan from above and a section just above the ground."""
     lo, hi = b.bounds()
     box = (lo[0] - margin, lo[1] - 4, lo[2] - margin, hi[0] + margin, hi[1] + 4, hi[2] + margin)
     m = type(b)("site", b.mc)
@@ -346,7 +346,7 @@ def site_sheet(b, path, margin=10):
 
 
 def thumbnail(b, n=140):
-    """Miniature ARGB n x n pour le navigateur de schemas de Litematica."""
+    """ARGB thumbnail n x n for Litematica's schematic browser."""
     im = iso(b, "SE", max_px=600)
     s = max(im.w, im.h)
     out = []

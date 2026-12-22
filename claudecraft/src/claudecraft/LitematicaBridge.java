@@ -70,7 +70,7 @@ final class LitematicaBridge {
         } catch (RuntimeException e) {
             e.printStackTrace();
         }
-        return "Litematica n'arrive pas à lire " + file.getFileName() + ".";
+        return "Litematica cannot read " + file.getFileName() + ".";
     }
 
     static int[] size(Path file) {
@@ -98,7 +98,7 @@ final class LitematicaBridge {
     /** @param name null = the one in the file */
     static void place(Path file, String name, List<Spot> spots) {
         LitematicaSchematic schematic = read(file);
-        if (schematic == null) throw new IllegalStateException("Litematica n'a pas pu lire " + file);
+        if (schematic == null) throw new IllegalStateException("Litematica could not read " + file);
         SchematicHolder.getInstance().addSchematic(schematic, true);
         var manager = DataManager.getSchematicPlacementManager();
         String inside = schematic.getMetadata().getName();

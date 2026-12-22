@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Outils en ligne de commande de litebuild. `python lb.py -h` pour la liste."""
+"""Command line tools of litebuild. `python lb.py -h` for the list."""
 import argparse
 import os
 import shutil
@@ -13,7 +13,7 @@ from litebuild.canvas import _utf8  # noqa: E402
 
 
 def schematic_dirs():
-    """Dossiers « schematics » des lanceurs courants (Windows, macOS, Linux)."""
+    """The "schematics" folders of the common launchers (Windows, macOS, Linux)."""
     home, app = Path.home(), Path(os.environ.get("APPDATA", Path.home() / ".local/share"))
     mac = home / "Library/Application Support"
     roots = [app / ".minecraft", home / ".minecraft", mac / "minecraft"]
@@ -30,26 +30,26 @@ def schematic_dirs():
 
 
 def target_dir(to=None):
-    """Dossier schematics choisi, ou None apres avoir liste les candidats."""
+    """The chosen schematics folder, or None after listing the candidates."""
     ds = schematic_dirs()
     if to:
         return Path(to).resolve()
     if len([d for d in ds if d[1]]) == 1 or len(ds) == 1:
         return ds[0][0]
-    print("Plusieurs dossiers possibles, preciser --to :" if ds else "Aucun dossier schematics trouve. Preciser --to CHEMIN.")
+    print("Several possible folders, choose one with --to:" if ds else "No schematics folder found. Give one with --to PATH.")
     for d, m in ds:
-        print("  ", d, "(Litematica installe)" if m else "")
+        print("  ", d, "(Litematica installed)" if m else "")
     return None
 
 
-# L'historique est a cote du dossier schematics, pas dedans : la liste de Litematica reste propre.
+# The history sits next to the schematics folder, not inside: Litematica's list stays clean.
 def history(dest, stem):
     d = dest.parent / "litematica-studio-versions" / stem
     return d, sorted((int(p.stem[1:]) for p in d.glob("v*.litematic") if p.stem[1:].isdigit()))
 
 
 def archive(dest, f):
-    """Garde une copie de f dans l'historique ; renvoie son numero. Un contenu deja connu n'est pas duplique."""
+    """Keeps a copy of f in the history; returns its number. Content that is already known is not duplicated."""
     d, ns = history(dest, f.stem)
     data = f.read_bytes()
     for n in ns:
@@ -68,13 +68,13 @@ def install(files, to=None):
     dest.mkdir(parents=True, exist_ok=True)
     for f in map(Path, files):
         if f.suffix != ".litematic":
-            raise ValueError(f"{f.name} n'est pas un .litematic")
+            raise ValueError(f"{f.name} is not a .litematic")
         t = dest / f.name
         if t.exists() and t.resolve() != f.resolve():
-            print(f"Ancien fichier garde en version {archive(dest, t)}")
+            print(f"Old file kept as version {archive(dest, t)}")
         if t.resolve() != f.resolve():
             shutil.copy2(f, t)
-        print(f"Installe : {t} (version {archive(dest, t)})")
+        print(f"Installed: {t} (version {archive(dest, t)})")
         refresh(dest, t.name)
     return 0
 
@@ -86,63 +86,63 @@ def versions(name, to=None, restore=False, n=None):
     stem = Path(name).stem if name.endswith(".litematic") else name
     cur = dest / f"{stem}.litematic"
     if not history(dest, stem)[1]:
-        raise ValueError(f"Aucun historique pour « {stem} »")
+        raise ValueError(f'No history for "{stem}"')
     now = archive(dest, cur) if cur.exists() else None
     d, ns = history(dest, stem)
     if restore:
         n = n or max((k for k in ns if now is None or k < now), default=None)
         if n not in ns:
-            raise ValueError(f"Version introuvable. Existantes : {ns}")
+            raise ValueError(f"Version not found. Existing: {ns}")
         shutil.copy2(d / f"v{n}.litematic", cur)
-        print(f"Version {n} remise en place : {cur}")
+        print(f"Version {n} restored: {cur}")
         refresh(dest, cur.name)
         return 0
     for k in ns:
         p = d / f"v{k}.litematic"
-        print(f"v{k}  {time.strftime('%d/%m/%Y %H:%M', time.localtime(p.stat().st_mtime))}  {p.stat().st_size // 1024 + 1} Ko" + ("  <- installee" if k == now else ""))
+        print(f"v{k}  {time.strftime('%Y-%m-%d %H:%M', time.localtime(p.stat().st_mtime))}  {p.stat().st_size // 1024 + 1} KB" + ("  <- installed" if k == now else ""))
     return 0
 
 
 def refresh(dest, name):
-    """Si le jeu est ouvert et montre ce fichier, son hologramme prend le nouveau contenu."""
-    p = dest.parent / "config" / "claudecraft" / "pont.json"
+    """If the game is open and shows this file, its hologram takes the new content."""
+    p = dest.parent / "config" / "claudecraft" / "bridge.json"
     if p.is_file():
         try:
-            print("En jeu :", world.ask(p, "recharger", fichier=name)["resultat"])
+            print("In game:", world.ask(p, "reload", file=name)["result"])
         except world.WorldError as e:
-            print("Hologramme non rafraichi :", e)
+            print("Hologram not refreshed:", e)
 
 
 def bridge(path=None):
-    """pont.json du jeu ouvert : le plus recent parmi les profils connus."""
-    l = [Path(path)] if path else [d.parent / "config" / "claudecraft" / "pont.json" for d, _ in schematic_dirs()]
+    """bridge.json of the open game: the most recent one among the known profiles."""
+    l = [Path(path)] if path else [d.parent / "config" / "claudecraft" / "bridge.json" for d, _ in schematic_dirs()]
     l = [p for p in l if p.is_file()]
     if not l:
-        raise ValueError("Aucun jeu ouvert trouve : lancer Minecraft avec le mod ClaudeCraft 1.2 ou plus recent (ou preciser --bridge).")
+        raise ValueError("No open game found: start Minecraft with the ClaudeCraft mod 1.7 or newer (or give --bridge).")
     return max(l, key=lambda p: p.stat().st_mtime)
 
 
 def main(argv=None):
     _utf8()
-    ap = argparse.ArgumentParser(description="Outils Litematica")
+    ap = argparse.ArgumentParser(description="Litematica tools")
     sp = ap.add_subparsers(dest="cmd", required=True)
-    p = sp.add_parser("info", help="taille, palette, alertes d'un .litematic")
+    p = sp.add_parser("info", help="size, palette and warnings of a .litematic")
     p.add_argument("file")
-    p = sp.add_parser("render", help="planche PNG d'un .litematic")
+    p = sp.add_parser("render", help="PNG sheet of a .litematic")
     p.add_argument("file")
     p.add_argument("-o", "--out")
     p.add_argument("-v", "--views", nargs="+", help="iso-SE iso-SW iso-NW iso-NE night-SE south north east west top y=12")
-    p.add_argument("--box", nargs=6, type=int, metavar=("X0", "Y0", "Z0", "X1", "Y1", "Z1"), help="zoom sur une zone")
-    p = sp.add_parser("diff", help="compare deux versions ; --allowed = zone ou les changements etaient demandes")
+    p.add_argument("--box", nargs=6, type=int, metavar=("X0", "Y0", "Z0", "X1", "Y1", "Z1"), help="zoom on an area")
+    p = sp.add_parser("diff", help="compares two versions; --allowed = area where changes were requested")
     p.add_argument("before")
     p.add_argument("after")
     p.add_argument("--allowed", nargs=6, type=int, metavar=("X0", "Y0", "Z0", "X1", "Y1", "Z1"))
-    p.add_argument("-o", "--out", help="PNG : vert ajoute, rouge retire, jaune change")
-    p = sp.add_parser("blocks", help="cherche des blocs valides : lb.py blocks copper stairs")
+    p.add_argument("-o", "--out", help="PNG: green added, red removed, yellow changed")
+    p = sp.add_parser("blocks", help="searches valid blocks: lb.py blocks copper stairs")
     p.add_argument("words", nargs="+")
     p.add_argument("--mc", default=blocks.DEFAULT_MC)
-    p = sp.add_parser("color", help="blocs les plus proches d'une couleur, ou degrade entre deux")
-    p.add_argument("colors", nargs="+", help="#hex ou nom de bloc")
+    p = sp.add_parser("color", help="blocks closest to a color, or gradient between two")
+    p.add_argument("colors", nargs="+", help="#hex or block name")
     p.add_argument("-n", type=int, default=6)
     p.add_argument("--families", nargs="+", help=" ".join(blocks.FAMILIES))
     p.add_argument("--mc", default=blocks.DEFAULT_MC)
@@ -157,7 +157,7 @@ def main(argv=None):
     p.add_argument("--families", nargs="+", default=["concrete", "terracotta", "wool"])
     p.add_argument("--background")
     p.add_argument("--mc", default=blocks.DEFAULT_MC)
-    p = sp.add_parser("model", help="OBJ, STL, GLB -> blocs")
+    p = sp.add_parser("model", help="OBJ, STL, GLB -> blocks")
     p.add_argument("file")
     p.add_argument("out")
     p.add_argument("--height", type=int, default=48)
@@ -167,41 +167,41 @@ def main(argv=None):
     p.add_argument("--block")
     p.add_argument("--families", nargs="+", default=["concrete", "terracotta", "wool"])
     p.add_argument("--mc", default=blocks.DEFAULT_MC)
-    p = sp.add_parser("dirs", help="dossiers schematics trouves sur ce PC")
-    p = sp.add_parser("install", help="installe dans le dossier schematics ; l'ancien fichier du meme nom passe dans l'historique")
+    p = sp.add_parser("dirs", help="schematics folders found on this PC")
+    p = sp.add_parser("install", help="installs into the schematics folder; the old file with the same name goes to the history")
     p.add_argument("files", nargs="+")
     p.add_argument("--to")
-    p = sp.add_parser("versions", help="historique d'un schematic installe")
+    p = sp.add_parser("versions", help="history of an installed schematic")
     p.add_argument("name")
     p.add_argument("--to")
-    p = sp.add_parser("restore", help="remet une ancienne version ; sans numero, la precedente")
+    p = sp.add_parser("restore", help="restores an old version; without a number, the previous one")
     p.add_argument("name")
     p.add_argument("n", nargs="?", type=int)
     p.add_argument("--to")
-    p = sp.add_parser("world", help="monde Minecraft ouvert (mod ClaudeCraft)")
-    p.add_argument("--bridge", help="chemin de pont.json, trouve tout seul d'habitude")
+    p = sp.add_parser("world", help="open Minecraft world (ClaudeCraft mod)")
+    p.add_argument("--bridge", help="path of bridge.json, normally found automatically")
     ws = p.add_subparsers(dest="what", required=True)
-    ws.add_parser("where", help="position du joueur, direction et bloc vise")
-    q = ws.add_parser("find", help="groupes de blocs autour du joueur : world find cactus hopper")
+    ws.add_parser("where", help="player position, direction and targeted block")
+    q = ws.add_parser("find", help="groups of blocks around the player: world find cactus hopper")
     q.add_argument("blocks", nargs="+")
     q.add_argument("--radius", type=int, default=256)
-    q = ws.add_parser("capture", help="copie une zone du monde : world capture ferme.json X0 Y0 Z0 X1 Y1 Z1")
+    q = ws.add_parser("capture", help="copies an area of the world: world capture farm.json X0 Y0 Z0 X1 Y1 Z1")
     q.add_argument("out")
     q.add_argument("zone", nargs=6, type=int)
-    p = sp.add_parser("holo", help="schematics charges dans le jeu ouvert (mod ClaudeCraft 1.5)")
-    p.add_argument("--bridge", help="chemin de pont.json, trouve tout seul d'habitude")
+    p = sp.add_parser("holo", help="schematics loaded in the open game (ClaudeCraft mod)")
+    p.add_argument("--bridge", help="path of bridge.json, normally found automatically")
     hs = p.add_subparsers(dest="what", required=True)
-    hs.add_parser("list", help="schematics charges, position des hologrammes, corbeille")
-    q = hs.add_parser("load", help="affiche un schematic, ou deplace son hologramme")
+    hs.add_parser("list", help="loaded schematics, hologram positions, trash")
+    q = hs.add_parser("load", help="shows a schematic, or moves its hologram")
     q.add_argument("file")
     q.add_argument("--at", nargs=3, type=int, metavar=("X", "Y", "Z"))
     q.add_argument("--rotate", type=int, choices=[0, 90, 180, 270])
-    q = hs.add_parser("unload", help="retire de Litematica, garde le fichier")
+    q = hs.add_parser("unload", help="removes from Litematica, keeps the file")
     q.add_argument("files", nargs="*")
     q.add_argument("--all", action="store_true")
-    q = hs.add_parser("delete", help="met des fichiers a la corbeille du mod")
+    q = hs.add_parser("delete", help="moves files to the mod's trash")
     q.add_argument("files", nargs="+")
-    q = hs.add_parser("recover", help="annule une suppression (la derniere sans numero)")
+    q = hs.add_parser("recover", help="undoes a deletion (the last one without a number)")
     q.add_argument("n", nargs="?", type=int)
     a = ap.parse_args(argv)
 
@@ -209,7 +209,7 @@ def main(argv=None):
         b = Build.load(a.file)
         print(audit.text(audit.audit(b), b))
         if b.unknown:
-            print(" Blocs non reconnus (hors registre) :", dict(b.unknown))
+            print(" Unknown blocks (not in the registry):", dict(b.unknown))
     elif a.cmd == "render":
         b = Build.load(a.file)
         if a.box:
@@ -221,17 +221,17 @@ def main(argv=None):
         u, v = Build.load(a.before), Build.load(a.after)
         ch, bad = audit.diff(u, v, a.allowed)
         n = lambda k: sum(1 for x in ch.values() if x == k)
-        print(f"{n('ajoute')} ajoutes, {n('retire')} retires, {n('change')} changes")
+        print(f"{n('added')} added, {n('removed')} removed, {n('changed')} changed")
         if ch:
-            print("zone touchee :", [min(p[i] for p in ch) for i in range(3)], "->", [max(p[i] for p in ch) for i in range(3)])
+            print("changed area:", [min(p[i] for p in ch) for i in range(3)], "->", [max(p[i] for p in ch) for i in range(3)])
         if u.size() != v.size():
-            print(f"ATTENTION : taille {u.size()} -> {v.size()} ; si l'origine a bouge, comparer dans le script avec audit.diff(avant, apres).")
+            print(f"WARNING: size {u.size()} -> {v.size()}; if the origin moved, compare in the script with audit.diff(before, after).")
         if a.allowed:
-            print(f"HORS ZONE : {len(bad)} blocs, ex. {bad[:5]}" if bad else "Rien n'a change hors de la zone demandee.")
+            print(f"OUTSIDE THE AREA: {len(bad)} blocks, e.g. {bad[:5]}" if bad else "Nothing changed outside the requested area.")
         if a.out and ch:
             m = Build("diff", v.mc)
-            m.blocks = {**{p: u.get(*p) for p, k in ch.items() if k == "retire"}, **{p: s for p, s in v.solid()}}
-            hl = {p: {"ajoute": (30, 190, 70), "retire": (225, 40, 40), "change": (240, 190, 20)}[k] for p, k in ch.items()}
+            m.blocks = {**{p: u.get(*p) for p, k in ch.items() if k == "removed"}, **{p: s for p, s in v.solid()}}
+            hl = {p: {"added": (30, 190, 70), "removed": (225, 40, 40), "changed": (240, 190, 20)}[k] for p, k in ch.items()}
             render.compose([(f"DIFF {w}", render.iso(m, w, highlight=hl)) for w in ("SE", "NW")]).png(a.out)
             print(a.out)
         return 1 if a.allowed and bad else 0
@@ -241,13 +241,13 @@ def main(argv=None):
             e = blocks.BLOCKS[n]
             c = e.get("c", [[0, 0, 0]] * 2)[1]
             print(f"{n:38} #{c[0]:02x}{c[1]:02x}{c[2]:02x}  " + " ".join(f"{k}={'|'.join(v) if len(v) < 7 else v[0] + '..' + v[-1]}" for k, v in e.get("p", {}).items() if k != "waterlogged"))
-        print(f"{len(l)} blocs en {a.mc}" if l else f"Aucun. Proches : {', '.join(blocks.suggest('_'.join(a.words), a.mc))}")
+        print(f"{len(l)} blocks in {a.mc}" if l else f"None. Close: {', '.join(blocks.suggest('_'.join(a.words), a.mc))}")
     elif a.cmd == "color":
         if len(a.colors) == 2:
             print(" -> ".join(blocks.ramp(*a.colors, a.n, a.families, a.mc)))
         else:
             for c in a.colors:
-                print(c, ":", ", ".join(blocks.nearest(blocks.color_of(c), a.n, a.families, a.mc)))
+                print(f"{c}:", ", ".join(blocks.nearest(blocks.color_of(c), a.n, a.families, a.mc)))
     elif a.cmd == "image":
         r = pixel_art(a.file, a.width, a.height, Path(a.out).stem, a.orient, a.families, a.dither, a.colors, a.background, a.mc).save(a.out)
         return 1 if r["errors"] else 0
@@ -256,22 +256,22 @@ def main(argv=None):
         return 1 if r["errors"] else 0
     elif a.cmd == "dirs":
         for d, m in schematic_dirs():
-            print(d, "(Litematica installe)" if m else "")
+            print(d, "(Litematica installed)" if m else "")
     elif a.cmd == "install":
         return install(a.files, a.to)
     elif a.cmd in ("versions", "restore"):
         return versions(a.name, a.to, a.cmd == "restore", getattr(a, "n", None))
     elif a.cmd == "holo":
-        op, args = {"list": ("hologrammes", {}), "load": ("charger", {"fichier": getattr(a, "file", None), "position": getattr(a, "at", None), "rotation": getattr(a, "rotate", None)}),
-                    "unload": ("decharger", {"fichiers": getattr(a, "files", None), "tout": getattr(a, "all", None)}),
-                    "delete": ("supprimer", {"fichiers": getattr(a, "files", None)}), "recover": ("recuperer", {"numero": getattr(a, "n", None)})}[a.what]
+        op, args = {"list": ("holograms", {}), "load": ("load", {"file": getattr(a, "file", None), "position": getattr(a, "at", None), "rotation": getattr(a, "rotate", None)}),
+                    "unload": ("unload", {"files": getattr(a, "files", None), "all": getattr(a, "all", None)}),
+                    "delete": ("delete", {"files": getattr(a, "files", None)}), "recover": ("recover", {"number": getattr(a, "n", None)})}[a.what]
         for k, v in world.ask(bridge(a.bridge), op, **{k: v for k, v in args.items() if v is not None}).items():
-            print(f"{k} : {v}")
+            print(f"{k}: {v}")
     elif a.cmd == "world":
         br = bridge(a.bridge)
         if a.what == "where":
-            for k, v in world.ask(br, "situer").items():
-                print(f"{k} : {v}")
+            for k, v in world.ask(br, "locate").items():
+                print(f"{k}: {v}")
         elif a.what == "find":
             print(world.search(br, a.blocks, a.radius))
         else:
@@ -286,4 +286,4 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except (blocks.BlockError, ValueError, FileNotFoundError) as e:
-        sys.exit(f"Erreur : {e}")
+        sys.exit(f"Error: {e}")

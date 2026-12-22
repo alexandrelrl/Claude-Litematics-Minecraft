@@ -19,13 +19,15 @@ record Choice(String model, boolean modelImposed, String effort, boolean effortI
     static final Choice NONE = new Choice("", false, "", false, "");
 
     private static final Pattern ANSWER = Pattern.compile(
-            "(?im)^\\W*(aucun|haiku|sonnet|opus|fable)\\W*\\|\\W*(aucun|low|medium|high|xhigh|max)\\W*\\|\\s*(.*)$");
-    /** A refusal just before the words that would otherwise be an order: "pas avec opus". */
-    private static final String REFUSAL = "(?iuU)(\\b(?:pas|sans|jamais|not|never|without|don't|évite|evite)\\s+(?:\\S+\\s+){0,1}?)?";
+            "(?im)^\\W*(none|haiku|sonnet|opus|fable)\\W*\\|\\W*(none|low|medium|high|xhigh|max)\\W*\\|\\s*(.*)$");
+    /** Orders are recognized in English and in French. A refusal just before the words that would otherwise be an order: "not with opus". */
+    private static final String REFUSAL = "(?iuU)(\\b(?:pas|sans|jamais|not|never|without|don't|évite|evite)\\s+(?:[^\\s,;]+\\s+){0,1}?)?";
     private static final Pattern MODEL = Pattern.compile(REFUSAL
             + "\\b(?:avec|utilise[rsz]?|utilisant|prends|via|with|use|using|mod[eè]le|model)\\s+(?:(?:le|the)\\s+)?(?:(?:mod[eè]le|model)\\s+)?(?:claude\\s+)?"
             + "(haiku|sonnet|opus|fable)\\b");
-    private static final String LEVELS = "(xhigh|high|medium|low|max(?:imum|imal|imale)?|minimum|minimal|minimale|tr[eè]s [eé]lev[eé]|[eé]lev[eé]|moyen|faible)";
+    private static final Pattern REFUSED = Pattern.compile("(?iuU)\\b(?:pas|sans|jamais|not|never|without|don't|avoid|évite|evite)\\s+"
+            + "(?:(?:avec|d'utiliser|utiliser|with|use|using|le|the|mod[eè]le|model|claude)\\s+){0,3}(haiku|sonnet|opus|fable)\\b");
+    private static final String LEVELS = "(xhigh|very high|high|medium|low|max(?:imum|imal|imale)?|minimum|minimal|minimale|tr[eè]s [eé]lev[eé]|[eé]lev[eé]|moyen|faible)";
     private static final Pattern EFFORT = Pattern.compile(REFUSAL + "\\b(?:efforts?\\s+(?:au\\s+)?" + LEVELS + "|" + LEVELS + "\\s+effort)\\b");
 
     /** The model the player orders in the request, or null. Decided here, not by a model: an order is not a matter of opinion. */
@@ -34,6 +36,18 @@ record Choice(String model, boolean modelImposed, String effort, boolean effortI
         String found = null;
         while (m.find()) if (m.group(1) == null) found = m.group(2).toLowerCase(Locale.ROOT);
         return found;
+    }
+
+    /** This choice without the models the player refuses in the request: the closest other one instead. The small model does not always obey. */
+    Choice avoiding(String request) {
+        List<String> refused = REFUSED.matcher(request).results().map(r -> r.group(1).toLowerCase(Locale.ROOT)).toList();
+        if (!refused.contains(model)) return this;
+        List<String> others = switch (model) {
+            case "opus" -> List.of("sonnet", "haiku");
+            case "sonnet" -> List.of("opus", "haiku");
+            default -> List.of("sonnet", "opus");
+        };
+        return new Choice(others.stream().filter(o -> !refused.contains(o)).findFirst().orElse(""), modelImposed, effort, effortImposed, reason);
     }
 
     /** The effort the player orders in the request, or null. */
@@ -51,29 +65,29 @@ record Choice(String model, boolean modelImposed, String effort, boolean effortI
         return switch (w) {
             case "moyen" -> "medium";
             case "eleve" -> "high";
-            case "tres eleve" -> "xhigh";
+            case "very high", "tres eleve" -> "xhigh";
             default -> w;
         };
     }
 
     /** @param fixedModel model already decided, or null */
     static String question(String request, String construction, String lastModel, String fixedModel) {
-        return "Construction en cours : " + (construction == null ? "aucune" : construction)
-                + "\nModèle de la dernière création : " + (lastModel == null ? "aucun" : lastModel)
-                + (fixedModel == null ? "" : "\nModèle déjà imposé par le joueur : " + (fixedModel.isEmpty() ? "celui du compte" : fixedModel)
-                + " (choisis seulement l'effort, mais respecte le format)")
-                + "\n<demande>\n" + request + "\n</demande>";
+        return "Current construction: " + (construction == null ? "none" : construction)
+                + "\nModel of the last creation: " + (lastModel == null ? "none" : lastModel)
+                + (fixedModel == null ? "" : "\nModel already imposed by the player: " + (fixedModel.isEmpty() ? "the account's" : fixedModel)
+                + " (choose only the effort, but keep the format)")
+                + "\n<request>\n" + request + "\n</request>";
     }
 
     /** Reads the answer of the small model; NONE for a plain question or when it makes no sense. */
     static Choice parse(String answer) {
         Matcher m = ANSWER.matcher(answer);
-        if (!m.find() || m.group(1).equalsIgnoreCase("aucun")) return NONE;
+        if (!m.find() || m.group(1).equalsIgnoreCase("none")) return NONE;
         String model = m.group(1).toLowerCase(Locale.ROOT), effort = m.group(2).toLowerCase(Locale.ROOT), reason = m.group(3).replace("§", "").strip();
         // The costliest settings are never picked without being asked for.
         if (model.equals("fable")) model = "opus";
         if (effort.equals("max")) effort = "xhigh";
-        if (effort.equals("aucun")) effort = "";
+        if (effort.equals("none")) effort = "";
         return new Choice(model, false, effort, false, reason.length() > 60 ? reason.substring(0, 60) + "..." : reason);
     }
 
