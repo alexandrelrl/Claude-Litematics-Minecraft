@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 
 /**
  * Every delivered version of every construction, in workshop/NAME/versions: v1.litematic, v1.py, index.json.
- * The schematics folder only ever holds the current one, claude_NAME.litematic.
+ * The litematics folder only ever holds the current one, claude_NAME.litematic.
  */
 final class Versions {
     /** Field names are the ones the Python tools read. */
@@ -105,8 +105,8 @@ final class Versions {
         return dir().resolve("v" + v.n + ".litematic");
     }
 
-    Path installed(Path schematics) {
-        return schematics.resolve("claude_" + slug + ".litematic");
+    Path installed(Path litematics) {
+        return litematics.resolve("claude_" + slug + ".litematic");
     }
 
     List<Version> list() {
@@ -175,9 +175,9 @@ final class Versions {
      * Keeps what the player changed by hand in the installed file: it becomes a version of its own, the current one.
      * @return that version, or null when the file is untouched
      */
-    Version adoptEdits(Path schematics) throws IOException {
+    Version adoptEdits(Path litematics) throws IOException {
         Version now = current();
-        Path file = installed(schematics);
+        Path file = installed(litematics);
         if (now == null || !Files.exists(file) || Files.mismatch(file, file(now)) < 0) return null;
         for (Version v : index.versions) if (Files.exists(file(v)) && Files.mismatch(file, file(v)) < 0) {
             select(v);
@@ -201,12 +201,12 @@ final class Versions {
      * @param min their lowest corner, which 1.1 did not record: assumed to be that of the new version
      * @return the files that are now superseded
      */
-    List<Path> importOld(Path schematics, Path workshop, String name, int[] min) throws IOException {
+    List<Path> importOld(Path litematics, Path workshop, String name, int[] min) throws IOException {
         List<Path> old = new ArrayList<>();
         if (!index.versions.isEmpty()) return old;
-        if (Files.exists(installed(schematics))) old.add(installed(schematics));
-        for (int n = 2; Files.exists(numbered(schematics, n)); n++)
-            if (!Files.isDirectory(workshop.resolve(slug + "_" + n))) old.add(numbered(schematics, n));
+        if (Files.exists(installed(litematics))) old.add(installed(litematics));
+        for (int n = 2; Files.exists(numbered(litematics, n)); n++)
+            if (!Files.isDirectory(workshop.resolve(slug + "_" + n))) old.add(numbered(litematics, n));
         List<FileTime> times = new ArrayList<>();
         for (Path p : old) times.add(Files.getLastModifiedTime(p));
         List<Path> sorted = new ArrayList<>(old);
@@ -223,7 +223,7 @@ final class Versions {
         return old;
     }
 
-    private Path numbered(Path schematics, int n) {
-        return schematics.resolve("claude_" + slug + "_" + n + ".litematic");
+    private Path numbered(Path litematics, int n) {
+        return litematics.resolve("claude_" + slug + "_" + n + ".litematic");
     }
 }

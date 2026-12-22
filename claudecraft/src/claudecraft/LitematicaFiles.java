@@ -32,7 +32,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
- * What Claude may do with the player's schematics: show, move, unload, delete. Everything stays inside the schematics
+ * What Claude may do with the player's litematics: show, move, unload, delete. Everything stays inside the litematics
  * folder, and a deleted file goes to a trash (config/claudecraft/trash/NUMBER) from which it can come back.
  * Runs on the game's thread, except confirmDelete, which waits for the player.
  */
@@ -151,7 +151,7 @@ final class LitematicaFiles {
         if (name.startsWith("claude_") && name.endsWith(".litematic")) {
             Versions h = Versions.of(ClaudeCraft.workshop(), name.substring(7, name.length() - 10));
             Versions.Version v = h.current();
-            if (v != null && LitematicaBridge.same(h.installed(ClaudeCraft.schematicsDir()), file)) {
+            if (v != null && LitematicaBridge.same(h.installed(ClaudeCraft.litematicsDir()), file)) {
                 if (ClaudeCraft.elsewhere(v)) throw new WorldBridge.Refused("Built for " + v.dimension
                         + ", where the player is not. Give a position to show it here anyway.");
                 if (v.dimension != null) return new class_2338(v.min[0], v.min[1], v.min[2]);
@@ -232,7 +232,7 @@ final class LitematicaFiles {
             List<String> names = WorldBridge.onGame(() -> valid(strings(q, "files")));
             long end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(patience);
             for (boolean told = false; !WorldBridge.onGame(() -> popup(answer, names)) && System.nanoTime() < end; told = true) {
-                if (!told) say("Close this screen to confirm or refuse a deletion of schematics.");
+                if (!told) say("Close this screen to confirm or refuse a deletion of litematics.");
                 Thread.sleep(200);
             }
             boolean yes, late = false;
@@ -290,7 +290,7 @@ final class LitematicaFiles {
         for (String name : names.subList(0, shown)) text.append(name.replace("§", "")).append('\n');
         if (n > shown) text.append("and ").append(n - shown).append(" more\n");
         text.append("\nTo undo it afterwards: /claude recover");
-        Popup p = new Popup(answer, now, class_2561.method_43470(n == 1 ? "Delete this schematic?" : "Delete these " + n + " schematics?"),
+        Popup p = new Popup(answer, now, class_2561.method_43470(n == 1 ? "Delete this litematic?" : "Delete these " + n + " litematics?"),
                 class_2561.method_43470(text.toString()));
         mc.method_1507(p);
         p.method_2125(15); // buttons asleep for a moment: a click meant for the game must not answer
@@ -382,7 +382,7 @@ final class LitematicaFiles {
     }
 
     private static Path root() {
-        return ClaudeCraft.schematicsDir().toAbsolutePath().normalize();
+        return ClaudeCraft.litematicsDir().toAbsolutePath().normalize();
     }
 
     private static String name(Path from, Path file) {
@@ -394,7 +394,7 @@ final class LitematicaFiles {
         return p.startsWith(root()) ? name(root(), p) : p.getFileName().toString();
     }
 
-    /** A schematic that exists inside the schematics folder, links included. */
+    /** A litematic that exists inside the litematics folder, links included. */
     private static Path existing(String name) throws IOException {
         for (String n : new String[]{name, name + ".litematic"}) {
             Path p;
@@ -407,7 +407,7 @@ final class LitematicaFiles {
             String file = p.getFileName().toString().toLowerCase(Locale.ROOT);
             if (p.toRealPath().startsWith(root().toRealPath()) && KINDS.contains(file.substring(file.lastIndexOf('.') + 1))) return p;
         }
-        throw new WorldBridge.Refused("Schematic not found: \"" + name + "\". The files tool lists them. Nothing was done.");
+        throw new WorldBridge.Refused("Litematic not found: \"" + name + "\". The files tool lists them. Nothing was done.");
     }
 
     private static void needLitematica() {

@@ -12,7 +12,7 @@ from litebuild import Build, audit, blocks, pixel_art, render, voxelize, world  
 from litebuild.canvas import _utf8  # noqa: E402
 
 
-def schematic_dirs():
+def litematic_dirs():
     """The "schematics" folders of the common launchers (Windows, macOS, Linux)."""
     home, app = Path.home(), Path(os.environ.get("APPDATA", Path.home() / ".local/share"))
     mac = home / "Library/Application Support"
@@ -30,8 +30,8 @@ def schematic_dirs():
 
 
 def target_dir(to=None):
-    """The chosen schematics folder, or None after listing the candidates."""
-    ds = schematic_dirs()
+    """The chosen litematics folder, or None after listing the candidates."""
+    ds = litematic_dirs()
     if to:
         return Path(to).resolve()
     if len([d for d in ds if d[1]]) == 1 or len(ds) == 1:
@@ -42,7 +42,7 @@ def target_dir(to=None):
     return None
 
 
-# The history sits next to the schematics folder, not inside: Litematica's list stays clean.
+# The history sits next to the litematics folder, not inside: Litematica's list stays clean.
 def history(dest, stem):
     d = dest.parent / "litematica-studio-versions" / stem
     return d, sorted((int(p.stem[1:]) for p in d.glob("v*.litematic") if p.stem[1:].isdigit()))
@@ -115,7 +115,7 @@ def refresh(dest, name):
 
 def bridge(path=None):
     """bridge.json of the open game: the most recent one among the known profiles."""
-    l = [Path(path)] if path else [d.parent / "config" / "claudecraft" / "bridge.json" for d, _ in schematic_dirs()]
+    l = [Path(path)] if path else [d.parent / "config" / "claudecraft" / "bridge.json" for d, _ in litematic_dirs()]
     l = [p for p in l if p.is_file()]
     if not l:
         raise ValueError("No open game found: start Minecraft with the ClaudeCraft mod 1.7 or newer (or give --bridge).")
@@ -171,7 +171,7 @@ def main(argv=None):
     p = sp.add_parser("install", help="installs into the schematics folder; the old file with the same name goes to the history")
     p.add_argument("files", nargs="+")
     p.add_argument("--to")
-    p = sp.add_parser("versions", help="history of an installed schematic")
+    p = sp.add_parser("versions", help="history of an installed litematic")
     p.add_argument("name")
     p.add_argument("--to")
     p = sp.add_parser("restore", help="restores an old version; without a number, the previous one")
@@ -188,11 +188,11 @@ def main(argv=None):
     q = ws.add_parser("capture", help="copies an area of the world: world capture farm.json X0 Y0 Z0 X1 Y1 Z1")
     q.add_argument("out")
     q.add_argument("zone", nargs=6, type=int)
-    p = sp.add_parser("holo", help="schematics loaded in the open game (ClaudeCraft mod)")
+    p = sp.add_parser("holo", help="litematics loaded in the open game (ClaudeCraft mod)")
     p.add_argument("--bridge", help="path of bridge.json, normally found automatically")
     hs = p.add_subparsers(dest="what", required=True)
-    hs.add_parser("list", help="loaded schematics, hologram positions, trash")
-    q = hs.add_parser("load", help="shows a schematic, or moves its hologram")
+    hs.add_parser("list", help="loaded litematics, hologram positions, trash")
+    q = hs.add_parser("load", help="shows a litematic, or moves its hologram")
     q.add_argument("file")
     q.add_argument("--at", nargs=3, type=int, metavar=("X", "Y", "Z"))
     q.add_argument("--rotate", type=int, choices=[0, 90, 180, 270])
@@ -255,7 +255,7 @@ def main(argv=None):
         r = voxelize(a.file, a.height, Path(a.out).stem, a.families, a.up, a.turn, a.solid, a.block, a.mc).save(a.out)
         return 1 if r["errors"] else 0
     elif a.cmd == "dirs":
-        for d, m in schematic_dirs():
+        for d, m in litematic_dirs():
             print(d, "(Litematica installed)" if m else "")
     elif a.cmd == "install":
         return install(a.files, a.to)

@@ -1,6 +1,6 @@
 ---
 name: litematica
-description: Generates, edits, checks and previews .litematic files (Litematica mod, Minecraft Java) with an engine that validates every block, connects stairs and fences, and renders images to inspect before delivery. Use it as soon as the user wants a Minecraft construction, build or schematic (house, tower, castle, city, statue, dragon, tree, island, terrain), block pixel art, the conversion of an image or a 3D model (OBJ, STL, GLB) into blocks, or wants to touch up, analyze, compare or improve an existing .litematic, even if they do not name Litematica and whatever language they write in (construction, maison, tour, château, schéma Minecraft...).
+description: Generates, edits, checks and previews .litematic files (Litematica mod, Minecraft Java) with an engine that validates every block, connects stairs and fences, and renders images to inspect before delivery. Use it as soon as the user wants a Minecraft construction, build or litematic (house, tower, castle, city, statue, dragon, tree, island, terrain), block pixel art, the conversion of an image or a 3D model (OBJ, STL, GLB) into blocks, or wants to touch up, analyze, compare or improve an existing .litematic, even if they do not name Litematica and whatever language they write in (construction, maison, tour, château, schéma Minecraft...).
 ---
 
 # Litematica Studio

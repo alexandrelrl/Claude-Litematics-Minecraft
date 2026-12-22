@@ -255,7 +255,7 @@ public final class ClaudeCraft implements ClientModInitializer {
     private static void work(String text) {
         try {
             adoptEdits();
-            Path mcp = studio.prepare(config.pythonPath, schematicsDir());
+            Path mcp = studio.prepare(config.pythonPath, litematicsDir());
             String prompt = prompt(text);
             Choice choice = choose(text);
             if (mcp != null) {
@@ -281,7 +281,7 @@ public final class ClaudeCraft implements ClientModInitializer {
             Matcher m = BUILD.matcher(reply);
             if (m.find()) {
                 say(BUILD.matcher(reply).replaceAll("").trim());
-                info("Generating the schematic...");
+                info("Generating the litematic...");
                 try {
                     blueprint = Blueprint.parse(m.group(1), ClaudeCraft::canonical);
                 } catch (RuntimeException e) {
@@ -358,10 +358,10 @@ public final class ClaudeCraft implements ClientModInitializer {
             case "search_world" -> "Claude is looking for the place in the world...";
             case "capture_world" -> "Claude is studying the terrain...";
             case "load" -> "Claude is showing a hologram...";
-            case "unload" -> "Claude is unloading schematics...";
+            case "unload" -> "Claude is unloading litematics...";
             case "delete" -> "Claude wants to delete files: it is up to you to confirm.";
             case "restore" -> "Claude is going back to an old version...";
-            case "view" -> "Claude is examining the schematic...";
+            case "view" -> "Claude is examining the litematic...";
             case "compare" -> "Claude is checking the changes...";
             default -> null;
         };
@@ -384,7 +384,7 @@ public final class ClaudeCraft implements ClientModInitializer {
         return studio.workshop();
     }
 
-    static Path schematicsDir() {
+    static Path litematicsDir() {
         return litematica() ? LitematicaBridge.directory() : FabricLoader.getInstance().getGameDir().resolve("schematics");
     }
 
@@ -398,13 +398,13 @@ public final class ClaudeCraft implements ClientModInitializer {
         return s.isEmpty() ? text : s.append('\n').append(text).toString();
     }
 
-    /** Notices the schematics the player saved over since last time, before anything can replace them. */
+    /** Notices the litematics the player saved over since last time, before anything can replace them. */
     private static void adoptEdits() throws IOException {
         for (Versions h : Versions.all(studio.workshop())) {
-            Versions.Version v = h.adoptEdits(schematicsDir());
+            Versions.Version v = h.adoptEdits(litematicsDir());
             if (v == null) continue;
             notes.add("the player edited \"" + h.slug + "\" by hand; it is now version " + v.n + ", and its script now starts from it");
-            info("Your edits to " + h.installed(schematicsDir()).getFileName() + " are kept as version " + v.n + ".");
+            info("Your edits to " + h.installed(litematicsDir()).getFileName() + " are kept as version " + v.n + ".");
         }
     }
 
@@ -425,7 +425,7 @@ public final class ClaudeCraft implements ClientModInitializer {
         }
         Versions h = Versions.of(studio.workshop(), b.name);
         // A plan only replaces a construction of the same conversation; otherwise the shared name is a coincidence.
-        for (int n = 2; !ours.contains(h.slug) && (h.current() != null || Files.exists(h.installed(schematicsDir()))); n++)
+        for (int n = 2; !ours.contains(h.slug) && (h.current() != null || Files.exists(h.installed(litematicsDir()))); n++)
             h = Versions.of(studio.workshop(), Versions.slug(b.name).substring(0, Math.min(36, Versions.slug(b.name).length())) + "_" + n);
         ours.add(h.slug);
         Versions.Version v = new Versions.Version();
@@ -443,7 +443,7 @@ public final class ClaudeCraft implements ClientModInitializer {
     }
 
     private static void deliver(Versions h, Versions.Version v, Path file, Path script, String request) throws Exception {
-        List<Path> old = h.importOld(schematicsDir(), studio.workshop(), v.name, v.min);
+        List<Path> old = h.importOld(litematicsDir(), studio.workshop(), v.name, v.min);
         Versions.Version before = h.current();
         v.origin = "claude";
         v.request = request.length() > 200 ? request.substring(0, 200) + "..." : request;
@@ -452,9 +452,9 @@ public final class ClaudeCraft implements ClientModInitializer {
         install(h, v, before, old);
     }
 
-    /** Makes v the only file of this construction in the schematics folder, and its hologram the only one in the world. */
+    /** Makes v the only file of this construction in the litematics folder, and its hologram the only one in the world. */
     private static void install(Versions h, Versions.Version v, Versions.Version before, List<Path> alsoOld) throws Exception {
-        Path file = h.installed(schematicsDir());
+        Path file = h.installed(litematicsDir());
         Files.createDirectories(file.getParent());
         List<Path> old = new ArrayList<>(alsoOld);
         if (!old.contains(file)) old.add(file);
@@ -588,7 +588,7 @@ public final class ClaudeCraft implements ClientModInitializer {
             if (h == null) return;
             Versions.Version before = h.current(), v = number.isEmpty() ? h.previous() : h.get(Integer.parseInt(number));
             if (v == null) error(number.isEmpty() ? "There is no older version." : "No version " + number + ".");
-            else if (v == before && Files.exists(h.installed(schematicsDir()))) info("Version " + v.n + " is already the one shown.");
+            else if (v == before && Files.exists(h.installed(litematicsDir()))) info("Version " + v.n + " is already the one shown.");
             else {
                 h.restoreWorkshop(v);
                 install(h, v, before, List.of());

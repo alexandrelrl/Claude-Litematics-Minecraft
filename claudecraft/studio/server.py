@@ -1,6 +1,6 @@
 """MCP server (stdio, no dependency): gives Claude the Litematica Studio tools from inside Minecraft.
 
-Usage: python -I -B server.py WORKSHOP_FOLDER SCHEMATICS_FOLDER IMAGES_FOLDER
+Usage: python -I -B server.py WORKSHOP_FOLDER LITEMATICS_FOLDER IMAGES_FOLDER
 The mod reads WORKSHOP/delivery.json once Claude's answer is complete.
 """
 import base64
@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "scripts"))
 from litebuild import Build, audit, blocks, render, world  # noqa: E402
 
-WORKSHOP, SCHEMATICS, IMAGES = (Path(p).resolve() for p in sys.argv[1:4])
+WORKSHOP, LITEMATICS, IMAGES = (Path(p).resolve() for p in sys.argv[1:4])
 CAPTURES, BRIDGE = WORKSHOP / "_captures", WORKSHOP.parent / "bridge.json"
 TIMEOUT = 180
 GUIDES = {"api": "references/api.md", "composition": "references/composition.md", "styles": "references/styles.md",
@@ -83,7 +83,7 @@ def run(d):
         if (d / f).exists():
             (d / f).unlink()
     try:
-        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "runner.py"), str(d / "build.py"), str(out), str(SCHEMATICS), str(IMAGES), str(CAPTURES)],
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "runner.py"), str(d / "build.py"), str(out), str(LITEMATICS), str(IMAGES), str(CAPTURES)],
                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=TIMEOUT, cwd=str(d))
     except subprocess.TimeoutExpired:
         raise Problem(f"Script stopped after {TIMEOUT} s: endless loop, or construction too big.")
@@ -146,9 +146,9 @@ def source(name=None, file=None, terrain=None):
     if terrain:
         return world.load(capture(terrain)), "World coordinates."
     if file:
-        p = (SCHEMATICS / file).resolve()
-        if SCHEMATICS not in p.parents or not p.is_file():
-            raise Problem(f"Schematic not found: {file}. The files tool lists them.")
+        p = (LITEMATICS / file).resolve()
+        if LITEMATICS not in p.parents or not p.is_file():
+            raise Problem(f"Litematic not found: {file}. The files tool lists them.")
         return Build.load(p), "Coordinates brought to 0,0,0 at the lowest corner."
     if not name:
         raise Problem("Give name, file or terrain.")
@@ -261,7 +261,7 @@ def files():
         return [p.relative_to(root).as_posix() for p in sorted(l, key=lambda p: -p.stat().st_mtime)[:60]]
     show = lambda l: "\n".join("  " + x for x in l) or "  none"
     return ("Constructions of the workshop (name):\n" + show([p.parent.name for p in WORKSHOP.glob("*/build.py")])
-            + "\nSchematics of the player (Build.load, view):\n" + show(names(SCHEMATICS, {".litematic"}))
+            + "\nLitematics of the player (Build.load, view):\n" + show(names(LITEMATICS, {".litematic"}))
             + "\nPictures and 3D models of the player (pixel_art, voxelize):\n" + show(names(IMAGES, {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".obj", ".stl", ".glb"})))
 
 
@@ -346,7 +346,7 @@ TOOLS = [
      {"name": NAME, "edits": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["old", "new"], "properties": {
          "old": S("exact text, present only once"), "new": S("replacement text")}}}}, ["name", "edits"]),
     (read_script, "Reads the script of a construction.", {"name": NAME}, ["name"]),
-    (view, "Renders images of a construction of the workshop (name), of a schematic of the player (file) or of a world capture (terrain). Views: " + VIEWS + ".",
+    (view, "Renders images of a construction of the workshop (name), of a litematic of the player (file) or of a world capture (terrain). Views: " + VIEWS + ".",
      {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "views": {"type": "array", "items": {"type": "string"}}, "zone": ZONE}, []),
     (compare, "Compares the current version with the last delivered one; zone = where changes were requested.", {"name": NAME, "zone": ZONE}, ["name"]),
     (search_blocks, "Searches the real block identifiers, with their properties. E.g. copper stairs.",
@@ -364,15 +364,15 @@ TOOLS = [
     (versions, "History of the delivered versions of a construction; * = the one shown.", {"name": NAME}, ["name"]),
     (restore, "Puts back an old version of a construction (without a number: the previous one). Replaces the hologram; nothing is lost.",
      {"name": NAME, "version": {"type": "integer", "minimum": 1}}, ["name"]),
-    (files, "Lists the constructions of the workshop, the schematics of the player and their pictures or 3D models.", {}, []),
+    (files, "Lists the constructions of the workshop, the litematics of the player and their pictures or 3D models.", {}, []),
     (holograms, "Lists what is loaded in Litematica, where each hologram is, and the content of the trash.", {}, []),
-    (load, "Loads a schematic of the player into Litematica and shows its hologram. Without a position: at its intended place, otherwise in front of the player. "
+    (load, "Loads a litematic of the player into Litematica and shows its hologram. Without a position: at its intended place, otherwise in front of the player. "
            "If it is already shown, position or rotation moves it.",
      {"file": FILE, "position": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3, "description": "x, y, z in the world"},
       "rotation": {"type": "integer", "enum": [0, 90, 180, 270]}}, ["file"]),
-    (unload, "Removes schematics and their holograms from Litematica. The files stay in the folder.",
+    (unload, "Removes litematics and their holograms from Litematica. The files stay in the folder.",
      {"files": FILES, "all": {"type": "boolean", "description": "true = unload everything"}}, []),
-    (delete, "Deletes files from the schematics folder, with their holograms, if the player answers Yes to the popup the game shows them. All files in a single call. "
+    (delete, "Deletes files from the litematics folder, with their holograms, if the player answers Yes to the popup the game shows them. All files in a single call. "
              "They go to a trash from which recover brings them back. Only the ones the player has pointed out.", {"files": FILES}, ["files"]),
     (recover, "Undoes a deletion: puts the files back. Without a number, the last one.", {"number": {"type": "integer", "minimum": 1}}, []),
     (deliver, "Hands the finished construction to the player: the mod installs it in Litematica. Refused if errors remain.", {"name": NAME}, ["name"]),

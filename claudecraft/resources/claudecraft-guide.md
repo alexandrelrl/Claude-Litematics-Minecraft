@@ -1,6 +1,6 @@
 # ClaudeCraft
 
-Talk to Claude from the Minecraft chat with `/claude`, and have it generate Litematica schematics. The engine of the Litematica Studio plugin is built in: Claude looks at the render of its build and corrects it before giving it to you.
+Talk to Claude from the Minecraft chat with `/claude`, and have it generate litematics. The engine of the Litematica Studio plugin is built in: Claude looks at the render of its build and corrects it before giving it to you.
 
 Claude answers in the language you write in.
 
@@ -93,7 +93,7 @@ Examples:
 - Otherwise, the hologram appears in front of you. To move or remove it, ask Claude or open the Litematica menu (M key).
 - Claude does not place or break any block: it only creates holograms. On a server, ores are hidden from it.
 - Before delivering, Claude checks its blocks, your dimensions and the requested elements, then examines images of the result.
-- It can start from a schematic of your `schematics` folder. The original is not changed.
+- It can start from a litematic of your `schematics` folder. The original is not changed.
 - To convert a picture or a 3D model (PNG, JPG, OBJ, STL, GLB), drop the file into `config/claudecraft/images`.
 - Its scripts and check images stay in `config/claudecraft/workshop`.
 - Redstone and technical farms are not reliable.
@@ -117,7 +117,7 @@ Examples:
 
 ## Files and holograms
 
-Claude also manages your schematics, its own as well as yours. For example:
+Claude also manages your litematics, its own as well as yours. For example:
 
 - `/claude load inn` or `/claude show the inn where I am looking`
 - `/claude rotate the tower by 90 degrees`
@@ -172,7 +172,7 @@ The mod is not loaded. Check that it is in the `mods` folder of the right profil
 ## Privacy and usage
 
 - Claude receives the text you write after `/claude`, not the rest of the chat. If world access is on, it also receives your position, the block you are aiming at and, when it needs them, the blocks of the place concerned. Not the content of chests, nor signs, nor other players. `/claude world no` turns all of this off. Other players see neither your requests nor the answers.
-- From the game, Claude only has the mod's building tools. It can read, load, unload and delete your schematics (with a trash), read the files of `config/claudecraft/images`, and write to `config/claudecraft/workshop`. It has no terminal and no access to your other files.
-- To read the world and manage your schematics, the mod opens an access reserved for your PC and protected by a token (`config/claudecraft/bridge.json`). It cannot be used to change the world and disappears when the game closes.
+- From the game, Claude only has the mod's building tools. It can read, load, unload and delete your litematics (with a trash), read the files of `config/claudecraft/images`, and write to `config/claudecraft/workshop`. It has no terminal and no access to your other files.
+- To read the world and manage your litematics, the mod opens an access reserved for your PC and protected by a token (`config/claudecraft/bridge.json`). It cannot be used to change the world and disappears when the game closes.
 - To build, Claude writes small Python scripts that the mod runs on your PC. They are checked before running and have no access to the Internet, to other programs or to other folders. This protection is serious, but it is not complete isolation.
 - Each request counts towards the usage of your Claude account. A detailed build uses much more than a plain question.

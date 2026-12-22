@@ -35,7 +35,7 @@ final class LitematicaBridge {
         return DataManager.getSchematicsBaseDirectory();
     }
 
-    /** @param file null for a schematic that only exists in memory */
+    /** @param file null for a litematic that only exists in memory */
     record Loaded(Path file, String name, List<Spot> spots) {}
 
     private static Loaded describe(LitematicaSchematic s) {
@@ -97,14 +97,14 @@ final class LitematicaBridge {
 
     /** @param name null = the one in the file */
     static void place(Path file, String name, List<Spot> spots) {
-        LitematicaSchematic schematic = read(file);
-        if (schematic == null) throw new IllegalStateException("Litematica could not read " + file);
-        SchematicHolder.getInstance().addSchematic(schematic, true);
+        LitematicaSchematic litematic = read(file);
+        if (litematic == null) throw new IllegalStateException("Litematica could not read " + file);
+        SchematicHolder.getInstance().addSchematic(litematic, true);
         var manager = DataManager.getSchematicPlacementManager();
-        String inside = schematic.getMetadata().getName();
+        String inside = litematic.getMetadata().getName();
         String title = name != null ? name : inside == null || inside.isBlank() ? file.getFileName().toString() : inside;
         for (Spot s : spots) {
-            SchematicPlacement p = SchematicPlacement.createFor(schematic, s.origin, title, s.enabled, s.rendered);
+            SchematicPlacement p = SchematicPlacement.createFor(litematic, s.origin, title, s.enabled, s.rendered);
             if (s.rotation != class_2470.field_11467) p.setRotation(s.rotation, null);
             if (s.mirror != class_2415.field_11302) p.setMirror(s.mirror, null);
             if (s.locked) p.toggleLocked();

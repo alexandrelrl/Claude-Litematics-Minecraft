@@ -1,6 +1,6 @@
 """Runs a build script written by Claude, within limits.
 
-Usage: python -I -B runner.py SCRIPT OUTPUT.litematic SCHEMATICS_FOLDER IMAGES_FOLDER CAPTURES_FOLDER
+Usage: python -I -B runner.py SCRIPT OUTPUT.litematic LITEMATICS_FOLDER IMAGES_FOLDER CAPTURES_FOLDER
 
 The script only gets the litebuild engine and a few computing modules. Two barriers:
 1. the syntax tree is checked before running (no internal attribute, no class, no outside import);
@@ -140,7 +140,7 @@ def version(folder, n):
     raise ValueError(f"Version {n} not found. Existing: {[v['n'] for v in l]}")
 
 
-def main(script, out, schematics, images, captures):
+def main(script, out, litematics, images, captures):
     out = Path(out).resolve()
     source = Path(script).read_text("utf-8")
     Build = canvas.Build
@@ -162,7 +162,7 @@ def main(script, out, schematics, images, captures):
         return rep
 
     Build.__init__, Build.save = init, save
-    # save() reads its own file back: the only path allowed outside the schematics folder
+    # save() reads its own file back: the only path allowed outside the litematics folder
     def load(name):
         '''"version-3": version 3 of this construction, in its original coordinates.'''
         if isinstance(name, str) and name.startswith("version-") and name[8:].isdigit():
@@ -170,7 +170,7 @@ def main(script, out, schematics, images, captures):
             b = real_load(out.parent / "versions" / f"v{v['n']}.litematic").move(*v["min"])
             b.name, b.dimension = v["name"], v.get("dimension")
             return b
-        return real_load(out if name == out else inside(name, schematics, "Schematic"))
+        return real_load(out if name == out else inside(name, litematics, "Litematic"))
 
     Build.load = staticmethod(load)
     Build.site = lambda self, name: real_site(self, inside(f"{name}.json", captures, "Capture"))
@@ -225,7 +225,7 @@ def main(script, out, schematics, images, captures):
                 sys.stdout.flush()
                 os._exit(3)
     threading.Thread(target=watch, daemon=True).start()
-    install_hook([HERE, schematics, images, captures, sys.prefix, sys.base_prefix], [out.parent, tempfile.gettempdir()])
+    install_hook([HERE, litematics, images, captures, sys.prefix, sys.base_prefix], [out.parent, tempfile.gettempdir()])
     try:
         exec(code, env)
         if not saved:

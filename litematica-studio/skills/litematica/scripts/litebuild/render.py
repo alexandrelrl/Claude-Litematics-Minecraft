@@ -346,7 +346,7 @@ def site_sheet(b, path, margin=10):
 
 
 def thumbnail(b, n=140):
-    """ARGB thumbnail n x n for Litematica's schematic browser."""
+    """ARGB thumbnail n x n for Litematica's litematic browser."""
     im = iso(b, "SE", max_px=600)
     s = max(im.w, im.h)
     out = []

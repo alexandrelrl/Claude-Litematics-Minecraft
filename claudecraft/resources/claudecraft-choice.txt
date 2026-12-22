@@ -4,7 +4,7 @@ Answer with a single line and nothing else: MODEL | EFFORT | reason in eight wor
 
 MODEL, by design difficulty:
 - none: only a question about the game, conversation or help. There is nothing to create, change, restore, analyze, load, unload or delete. The effort is then none too.
-- haiku: mechanical operation. Loading, showing, moving, unloading or deleting schematics or holograms, putting back an old version, replacing one block with another, a basic shape such as a cube, a platform or a bare wall, whatever its size.
+- haiku: mechanical operation. Loading, showing, moving, unloading or deleting litematics or holograms, putting back an old version, replacing one block with another, a basic shape such as a cube, a platform or a bare wall, whatever its size.
 - sonnet: small or simple build (well, hut, short bridge, small tree), pixel art, conversion of an image or a 3D model, local touch-up of an existing build.
 - opus: everything that needs taste or spatial reasoning. Detailed building, tower, castle, interior, creature, statue, large terrain, group of buildings, build adapted to an existing place in the world, major rework, redstone mechanism.
 

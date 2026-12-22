@@ -40,16 +40,16 @@ final class Studio {
     }
 
     /** @return the MCP configuration file, or null when Python is missing */
-    Path prepare(String configuredPython, Path schematics) throws IOException, InterruptedException {
+    Path prepare(String configuredPython, Path litematics) throws IOException, InterruptedException {
         if (python == null || !Files.isRegularFile(python)) python = findPython(configuredPython);
         if (python == null) return null;
         unpack();
         Files.createDirectories(images());
         Files.createDirectories(workshop());
-        Files.createDirectories(schematics);
+        Files.createDirectories(litematics);
         JsonArray args = new JsonArray();
         for (Object a : new Object[]{"-I", "-B", dir.resolve("studio").resolve("server.py"), workshop(),
-                schematics.toAbsolutePath(), images()}) args.add(a.toString());
+                litematics.toAbsolutePath(), images()}) args.add(a.toString());
         JsonObject server = new JsonObject();
         server.addProperty("command", python.toString());
         server.add("args", args);

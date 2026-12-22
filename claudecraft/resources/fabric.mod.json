@@ -3,7 +3,7 @@
   "id": "claudecraft",
   "version": "1.21.11",
   "name": "ClaudeCraft",
-  "description": "Talk to Claude with /claude and generate Litematica schematics adapted to your world, with the Litematica Studio engine built in.",
+  "description": "Talk to Claude with /claude and generate litematics adapted to your world, with the Litematica Studio engine built in.",
   "environment": "client",
   "entrypoints": { "client": ["claudecraft.ClaudeCraft"] },
   "mixins": ["claudecraft.mixins.json"],
