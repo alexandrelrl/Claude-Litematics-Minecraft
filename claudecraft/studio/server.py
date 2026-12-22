@@ -4,7 +4,6 @@ Usage: python -I -B server.py WORKSHOP_FOLDER LITEMATICS_FOLDER IMAGES_FOLDER
 The mod reads WORKSHOP/delivery.json once Claude's answer is complete.
 """
 import base64
-import hashlib
 import json
 import re
 import shutil
@@ -233,17 +232,15 @@ def trial(names, minutes=20, samples=4, player=None, steps=(), dimension="overwo
     text = trials.together(builds, WORKSHOP.parent / "trials", **args)
     for n in builds:                                                  # what deliver() says about the machine depends on it
         if f"=== {n} ===\nFAILED" not in text:
-            script = (WORKSHOP / n / "build.py").read_bytes()
-            (WORKSHOP / n / "tried.txt").write_text(hashlib.sha1(script).hexdigest(), "utf-8")
+            with (WORKSHOP / n / "tried.txt").open("a", encoding="utf-8") as f:
+                f.write(trials.fingerprint(builds[n]) + "\n")
     return text
 
 
-def tried(d):
-    """Whether the script being delivered is the one that ran in the last trial."""
-    try:
-        return (d / "tried.txt").read_text("utf-8") == hashlib.sha1((d / "build.py").read_bytes()).hexdigest()
-    except OSError:
-        return False
+def tried(b):
+    """Whether these exact blocks ran in a trial, under this name or another (a test copy)."""
+    mark = trials.fingerprint(b)
+    return any(mark in f.read_text("utf-8").split() for f in WORKSHOP.glob("*/tried.txt"))
 
 
 def holograms():
@@ -351,7 +348,7 @@ def hand_over(o):
 
 def deliver(name):
     d = folder(name)
-    latest(d)
+    b = latest(d)
     rep = json.loads((d / "report.json").read_text("utf-8"))
     if rep["errors"]:
         raise Problem("Delivery refused, errors remain:\n" + "\n".join(rep["errors"]))
@@ -360,7 +357,7 @@ def deliver(name):
     hand_over({"construction": d.name, "name": rep["name"], "size": rep["size"], "blocks": rep["blocks"], "min": rep["min"], "dimension": rep.get("dimension")})
     note = ""
     if rep.get("sheet") or rep.get("to_prepare") or rep.get("mechanism"):
-        note = ("\nThis exact version ran in a trial: give the measured rate." if tried(d) else "\nThis exact version never ran in a trial: say so.")
+        note = ("\nThis exact version ran in a trial: give the measured rate." if tried(b) else "\nThis exact version never ran in a trial: say so.")
         note += ("\nTo tell the player, in short: rate and bottleneck, place and position to stand at, items to put in the filters, "
                 "entities to bring, starting state of the controls, and what has not been tried in game. Sheet: "
                 + json.dumps({**rep.get("sheet", {}), **rep.get("to_prepare", {})}, ensure_ascii=False))
@@ -389,7 +386,7 @@ TOOLS = [
              "not show every orientation.", {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "zone": ZONE}, []),
     (trial, "Runs constructions of the workshop in a real Minecraft server (private, empty void world, thrown away) and reports what happened: items per hour in the "
             "empty chests and barrels, items on the ground, entities and where they are, blocks that broke or moved. This is how a farm or a circuit is proven, and how the "
-            "cause of a failure is found. 20 game minutes take about 10 to 60 real seconds; 200 real seconds at most. Up to 3 variants run at the same time with the same settings.",
+            "cause of a failure is found. 20 game minutes take about 10 to 60 real seconds; 200 real seconds at most. The game is 1.21.11: game rules are in snake_case (advance_time), and selectors take no ~ (write execute positioned ~x ~y ~z if entity @e[dx=...,dy=...,dz=...]). Up to 3 variants run at the same time with the same settings.",
      {"names": {"type": "array", "items": NAME, "minItems": 1, "maxItems": 3},
       "minutes": {"type": "number", "description": "game minutes to measure after the steps (60 = one hour of play, 20 = one Minecraft day); 0 = steps only"},
       "samples": {"type": "integer", "description": "number of equal parts, to see whether the rate holds; 4 by default"},

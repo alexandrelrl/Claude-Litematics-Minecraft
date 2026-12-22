@@ -56,7 +56,8 @@ Change **one** thing, the one the observation points at, and run again. If two c
 1. Compare measured and ceiling. Far below: something is lost, find it with step 6 before enlarging anything.
 2. Name the bottleneck: source, conditions, harvest, transport or control. Proof: doubling it changes the rate, doubling the others does not.
 3. Build two or three variants that differ by one value (size, delay, number, distance) and run them **together** in one `trial`.
-4. Keep the best, name the next bottleneck, start again. Stop when a round gains less than about 10 %, when the ceiling of the mechanic is reached, or when the size stops being reasonable. Say which.
+4. Keep the best, name the next bottleneck, start again. Stop when a round gains less than about 10 %, when the ceiling of the mechanic is reached, or when the size stops being reasonable. Say which. A round that still gained 30 % is not the last one, unless the time is over: then say that more is possible, and how.
+   A limit of **your circuit** is not the ceiling: a signal that dies after 15 blocks, a clock too slow or a hopper line that is full has a known answer (repeater, second line, second module). Search for it before giving up a dimension that pays.
 5. Last run on the final version, longer, in 4 samples. A rate that falls from one sample to the next is a machine that clogs: it is not finished.
 
 Compare with the rate announced by known designs. If yours is far below, look for what they do and you do not: that is a question for step 2.

@@ -64,6 +64,12 @@ def fetch(folder):
     return jar
 
 
+def fingerprint(b):
+    """Identifies what stands in the world: the same after a change of the sheet or of the name only."""
+    text = repr((sorted((p, st.key) for p, st in b.solid()), sorted((p, nbt(t)) for p, t in b.tiles.items()), [nbt(e) for e in b.entities]))
+    return hashlib.sha1(text.encode()).hexdigest()
+
+
 def nbt(v):
     if isinstance(v, dict):
         return "{" + ",".join(f"{k if re.fullmatch('[A-Za-z0-9_]+', k) else json.dumps(k)}:{nbt(w)}" for k, w in v.items()) + "}"

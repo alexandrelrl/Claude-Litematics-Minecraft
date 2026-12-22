@@ -6,7 +6,9 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "studio"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "litematica-studio" / "skills" / "litematica" / "scripts"))
 import trial  # noqa: E402
+from litebuild import Build  # noqa: E402
 
 
 class Recorder:
@@ -47,6 +49,15 @@ class TrialTest(unittest.TestCase):
         t = prepared()
         self.assertEqual(t.local("Sheep has the following entity data: [65.5d, 111.0d, 70.5d]"), "Sheep: [1.50, 1.00, 0.50]")
         self.assertEqual(t.local("65, 111, 72 has the following block data: {}")[:7], "1, 1, 2")
+
+    def test_fingerprint_is_about_blocks_not_about_the_sheet(self):
+        def build(block, rate):
+            b = Build("test")
+            b.farm(rate=rate)
+            b.set(0, 0, 0, block)
+            return trial.fingerprint(b)
+        self.assertEqual(build("stone", "designed"), build("stone", "measured"))
+        self.assertNotEqual(build("stone", "designed"), build("dirt", "designed"))
 
     def test_nbt(self):
         self.assertEqual(trial.nbt({"Items": [{"id": "minecraft:egg", "count": 2}], "a": True}), '{Items:[{id:"minecraft:egg",count:2}],a:1b}')
