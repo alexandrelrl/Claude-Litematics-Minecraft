@@ -1,0 +1,17 @@
+# Compilation
+claudecraft/build/
+*.jar
+*.zip
+
+# Copies du plugin, refaites par claudecraft/build.ps1
+claudecraft/studio/examples/
+claudecraft/studio/references/
+claudecraft/studio/scripts/
+
+__pycache__/
+*.pyc
+
+# Réglages et accès propres à chaque PC
+.claude/settings.local.json
+.env
+pont.json

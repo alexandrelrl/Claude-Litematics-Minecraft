@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "claudecraft",
+  "version": "1.6.0",
+  "name": "ClaudeCraft",
+  "description": "Parle à Claude avec /claude et génère des schematics Litematica adaptés à ton monde, avec le moteur Litematica Studio intégré.",
+  "environment": "client",
+  "entrypoints": { "client": ["claudecraft.ClaudeCraft"] },
+  "mixins": ["claudecraft.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.0", "minecraft": "1.21.11", "java": ">=21" },
+  "suggests": { "litematica": "*" }
+}

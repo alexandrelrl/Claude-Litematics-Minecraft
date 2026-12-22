@@ -1,0 +1,150 @@
+package claudecraft;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+
+/**
+ * The Litematica Studio plugin, bundled in the jar: unpacks it, finds Python and describes the MCP server
+ * that Claude Code starts. Claude gets the plugin's tools only, not a shell.
+ */
+final class Studio {
+    /** What Claude left with "livrer" (a new build) or "restaurer" (restored = number of an earlier version, build = null). */
+    record Delivery(String construction, int restored, Versions.Version build, Path file, Path script) {}
+
+    private final Path dir;
+    private boolean unpacked;
+    private Path python;
+
+    Studio(Path dir) {
+        this.dir = dir.toAbsolutePath();
+    }
+
+    /** Folder where the player drops pictures and 3D models. */
+    Path images() {
+        return dir.resolve("images");
+    }
+
+    /** @return the MCP configuration file, or null when Python is missing */
+    Path prepare(String configuredPython, Path schematics) throws IOException, InterruptedException {
+        if (python == null || !Files.isRegularFile(python)) python = findPython(configuredPython);
+        if (python == null) return null;
+        unpack();
+        Files.createDirectories(images());
+        Files.createDirectories(workshop());
+        Files.createDirectories(schematics);
+        JsonArray args = new JsonArray();
+        for (Object a : new Object[]{"-I", "-B", dir.resolve("studio").resolve("serveur.py"), workshop(),
+                schematics.toAbsolutePath(), images()}) args.add(a.toString());
+        JsonObject server = new JsonObject();
+        server.addProperty("command", python.toString());
+        server.add("args", args);
+        JsonObject servers = new JsonObject();
+        servers.add("litematica", server);
+        JsonObject root = new JsonObject();
+        root.add("mcpServers", servers);
+        Path file = dir.resolve("mcp.json");
+        Files.writeString(file, root.toString());
+        Files.deleteIfExists(deliveryFile());
+        return file;
+    }
+
+    /** @return what Claude delivered during the last request, or null */
+    Delivery takeDelivery() throws IOException {
+        if (!Files.exists(deliveryFile())) return null;
+        JsonObject o = JsonParser.parseString(Files.readString(deliveryFile())).getAsJsonObject();
+        Files.delete(deliveryFile());
+        String construction = Versions.slug(o.get("construction").getAsString());
+        if (o.has("version")) return new Delivery(construction, o.get("version").getAsInt(), null, null, null);
+        Path home = workshop().resolve(construction);
+        return new Delivery(construction, 0, new Gson().fromJson(o, Versions.Version.class),
+                home.resolve("livraison.litematic"), home.resolve("livraison.py"));
+    }
+
+    Path workshop() {
+        return dir.resolve("atelier");
+    }
+
+    private Path deliveryFile() {
+        return workshop().resolve("livraison.json");
+    }
+
+    private void unpack() throws IOException {
+        if (unpacked) return;
+        for (String name : new String(resource("index.txt"), StandardCharsets.UTF_8).split("\\R")) {
+            if (name.isBlank()) continue;
+            Path target = dir.resolve("studio").resolve(name);
+            Files.createDirectories(target.getParent());
+            Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
+            Files.write(tmp, resource(name));
+            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+        unpacked = true;
+    }
+
+    private static byte[] resource(String name) throws IOException {
+        try (InputStream in = Studio.class.getResourceAsStream("/studio/" + name)) {
+            if (in == null) throw new IOException("ressource absente du mod : studio/" + name);
+            return in.readAllBytes();
+        }
+    }
+
+    static Path findPython(String configured) throws InterruptedException {
+        if (configured != null && !configured.isBlank()) {
+            Path p = Path.of(configured);
+            return works(p) ? p : null;
+        }
+        boolean windows = File.separatorChar == '\\';
+        List<Path> candidates = new ArrayList<>();
+        if (windows) {
+            for (String root : new String[]{System.getenv("LOCALAPPDATA") + "\\Programs\\Python", System.getenv("ProgramFiles")}) {
+                try (Stream<Path> s = Files.list(Path.of(root))) {
+                    s.filter(p -> p.getFileName().toString().matches("Python3\\d+"))
+                            .sorted(Comparator.comparingInt((Path p) -> Integer.parseInt(p.getFileName().toString().substring(6))).reversed())
+                            .forEach(p -> candidates.add(p.resolve("python.exe")));
+                } catch (IOException | RuntimeException ignored) {
+                    // No Python there.
+                }
+            }
+        }
+        String path = System.getenv("PATH");
+        if (path != null) for (String dir : path.split(File.pathSeparator)) {
+            try {
+                if (!dir.isBlank()) candidates.add(Path.of(dir.replace("\"", ""), windows ? "python.exe" : "python3"));
+            } catch (RuntimeException ignored) {
+                // Malformed PATH entry.
+            }
+        }
+        for (Path p : candidates) if (works(p)) return p;
+        return null;
+    }
+
+    /** Runs it: Windows ships a fake python.exe that only opens the Microsoft Store. */
+    private static boolean works(Path exe) throws InterruptedException {
+        if (!Files.exists(exe)) return false;
+        try {
+            Process p = new ProcessBuilder(exe.toString(), "-I", "-c", "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)")
+                    .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            p.getOutputStream().close();
+            if (p.waitFor(10, TimeUnit.SECONDS)) return p.exitValue() == 0;
+            p.destroyForcibly();
+        } catch (IOException ignored) {
+            // Not executable.
+        }
+        return false;
+    }
+}

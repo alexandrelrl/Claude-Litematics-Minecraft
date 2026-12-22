@@ -1,0 +1,207 @@
+package claudecraft;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
+
+/** Runs the locally installed Claude Code in non-interactive mode. Its own tools are off; only the bundled Studio may be added. */
+public final class ClaudeCli {
+    public static final class Failure extends Exception {
+        public Failure(String message) { super(message); }
+    }
+
+    private static final int TIMEOUT_MINUTES = 30;
+
+    private final Path workDir;
+    private volatile Process process;
+    private volatile boolean cancelled;
+    private String sessionId;
+
+    public ClaudeCli(Path workDir) {
+        this.workDir = workDir.toAbsolutePath();
+    }
+
+    public void reset() {
+        sessionId = null;
+    }
+
+    public void begin() {
+        cancelled = false;
+    }
+
+    public void cancel() {
+        cancelled = true;
+        Process p = process;
+        if (p != null) kill(p);
+    }
+
+    /** On Windows a killed process leaves its children running: the tool server and the build script. */
+    private static void kill(Process p) {
+        List<ProcessHandle> children = p.descendants().toList();
+        p.destroyForcibly();
+        children.forEach(ProcessHandle::destroyForcibly);
+    }
+
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    static Path find(String configured) {
+        if (configured != null && !configured.isBlank()) return Path.of(configured);
+        boolean windows = File.separatorChar == '\\';
+        List<Path> candidates = new ArrayList<>();
+        String exe = windows ? "claude.exe" : "claude";
+        candidates.add(Path.of(System.getProperty("user.home"), ".local", "bin", exe));
+        String path = System.getenv("PATH");
+        if (path != null) for (String dir : path.split(File.pathSeparator)) {
+            try {
+                if (!dir.isBlank()) candidates.add(Path.of(dir.replace("\"", ""), exe));
+            } catch (RuntimeException ignored) {
+                // Malformed PATH entry.
+            }
+        }
+        String local = System.getenv("LOCALAPPDATA");
+        if (windows && local != null) candidates.add(Path.of(local, "Microsoft", "WinGet", "Links", exe));
+        for (Path p : candidates) if (Files.isRegularFile(p)) return p;
+        return null;
+    }
+
+    /**
+     * @param mcpConfig tool server to start, or null for none
+     * @param onTool    receives the name and input of each tool as Claude calls it
+     */
+    public String ask(String prompt, String systemPrompt, String executable, String model, String effort, Path mcpConfig,
+                      BiConsumer<String, JsonObject> onTool)
+            throws IOException, InterruptedException, Failure {
+        Path exe = find(executable);
+        if (exe == null) throw new Failure("Claude Code est introuvable. Tape /claude installation "
+                + "pour voir comment l'installer.");
+        Files.createDirectories(workDir);
+        Path system = workDir.resolve("instructions.txt");
+        Files.writeString(system, systemPrompt);
+
+        List<String> cmd = new ArrayList<>(List.of(exe.toString(), "-p", "--output-format", "stream-json", "--verbose",
+                "--tools", "", "--strict-mcp-config", "--disable-slash-commands",
+                "--system-prompt-file", system.toString()));
+        if (mcpConfig != null) cmd.addAll(List.of("--mcp-config", mcpConfig.toString(), "--allowedTools", "mcp__litematica"));
+        if (model != null && !model.isBlank()) cmd.addAll(List.of("--model", model));
+        if (effort != null && !effort.isBlank()) cmd.addAll(List.of("--effort", effort));
+        if (sessionId != null) cmd.addAll(List.of("--resume", sessionId));
+
+        return interpret(run(cmd, prompt, onTool, TIMEOUT_MINUTES * 60), true);
+    }
+
+    /** A short question outside the conversation, without any tool. */
+    public String once(String prompt, String systemPrompt, String executable, String model, int seconds)
+            throws IOException, InterruptedException, Failure {
+        Path exe = find(executable);
+        if (exe == null) throw new Failure("Claude Code est introuvable.");
+        Files.createDirectories(workDir);
+        Path system = workDir.resolve("choix.txt");
+        Files.writeString(system, systemPrompt);
+        return interpret(run(List.of(exe.toString(), "-p", "--output-format", "stream-json", "--verbose", "--tools", "",
+                "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",
+                "--system-prompt-file", system.toString(), "--model", model), prompt, (tool, input) -> {}, seconds), false);
+    }
+
+    /** @return what the process wrote: standard output, then errors */
+    private String[] run(List<String> cmd, String prompt, BiConsumer<String, JsonObject> onTool, int seconds)
+            throws IOException, InterruptedException, Failure {
+        ProcessBuilder builder = new ProcessBuilder(cmd).directory(workDir.toFile());
+        builder.environment().put("ENABLE_TOOL_SEARCH", "false"); // every Studio tool is visible from the start
+        builder.environment().put("MCP_TOOL_TIMEOUT", "240000");
+        Process p = builder.start();
+        process = p;
+        try {
+            if (cancelled) kill(p);
+            CompletableFuture<String> out = CompletableFuture.supplyAsync(() -> follow(p.getInputStream(), onTool));
+            CompletableFuture<String> err = CompletableFuture.supplyAsync(() -> read(p.getErrorStream()));
+            try (var in = p.getOutputStream()) {
+                in.write(prompt.getBytes(StandardCharsets.UTF_8));
+            } catch (IOException ignored) {
+                // The process ended early; its output says why.
+            }
+            if (!p.waitFor(seconds, TimeUnit.SECONDS)) {
+                kill(p);
+                throw new Failure("Pas de réponse après " + (seconds < 120 ? seconds + " secondes." : seconds / 60 + " minutes."));
+            }
+            if (cancelled) throw new Failure("Demande annulée.");
+            return new String[]{out.join().trim(), err.join().trim()};
+        } finally {
+            process = null;
+        }
+    }
+
+    private String interpret(String[] output, boolean remember) throws Failure {
+        String out = output[0], err = output[1];
+        JsonObject json;
+        try {
+            json = JsonParser.parseString(out).getAsJsonObject();
+        } catch (RuntimeException e) {
+            throw new Failure(shorten(err.isEmpty() ? out : err));
+        }
+        String result = json.has("result") && !json.get("result").isJsonNull() ? json.get("result").getAsString() : "";
+        if (json.has("is_error") && json.get("is_error").getAsBoolean()) {
+            if (result.toLowerCase().contains("login") || result.toLowerCase().contains("authenticat"))
+                throw new Failure("Claude Code n'est pas connecté : tape /claude installation, étape 2. ("
+                        + shorten(result) + ")");
+            throw new Failure(shorten(result));
+        }
+        if (result.isBlank()) throw new Failure("Claude a renvoyé une réponse vide.");
+        if (remember && json.has("session_id")) sessionId = json.get("session_id").getAsString();
+        return result;
+    }
+
+    private static String shorten(String s) {
+        if (s.isBlank()) return "Claude Code s'est arrêté sans message.";
+        return s.length() > 300 ? s.substring(0, 300) + "..." : s;
+    }
+
+    /** Reads the event stream; returns the final "result" event, or the raw text when there is none. */
+    private static String follow(InputStream in, BiConsumer<String, JsonObject> onTool) {
+        StringBuilder other = new StringBuilder();
+        String result = null;
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            for (String line; (line = reader.readLine()) != null; ) {
+                try {
+                    JsonObject event = JsonParser.parseString(line).getAsJsonObject();
+                    String type = event.get("type").getAsString();
+                    if (type.equals("result")) result = line;
+                    if (!type.equals("assistant")) continue;
+                    for (JsonElement e : event.getAsJsonObject("message").getAsJsonArray("content")) {
+                        JsonObject block = e.getAsJsonObject();
+                        if (block.get("type").getAsString().equals("tool_use"))
+                            onTool.accept(block.get("name").getAsString(), block.getAsJsonObject("input"));
+                    }
+                } catch (RuntimeException e) {
+                    if (other.length() < 2000) other.append(line).append('\n');
+                }
+            }
+        } catch (IOException ignored) {
+            // The process was stopped.
+        }
+        return result != null ? result : other.toString();
+    }
+
+    private static String read(InputStream in) {
+        try (in) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return "";
+        }
+    }
+}
