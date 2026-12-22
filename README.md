@@ -19,7 +19,7 @@ The version number of the mod is the Minecraft version it is made for.
 - **Adapted to the place**: it looks for the spot you mention among the loaded blocks and builds around it.
 - **Versions**: a change replaces the old hologram, and you can go back.
 - **Litematic management**: load, move, unload, delete. Each deletion asks for your confirmation in a popup and goes through a trash.
-- **Model and effort**: chosen automatically for each request, or imposed by you.
+- **Model**: chosen automatically for each request, or imposed by you. The effort is yours to set.
 - **Pictures and 3D models**: pixel art, and conversion of OBJ, STL or GLB files into blocks.
 
 Claude answers in the language you write in.

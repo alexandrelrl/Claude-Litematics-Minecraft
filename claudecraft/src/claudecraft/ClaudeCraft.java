@@ -55,7 +55,7 @@ public final class ClaudeCraft implements ClientModInitializer {
         /** auto (or empty) = Claude picks one for each creation; default = the account's; otherwise the model to use every time. */
         String model = "auto";
         /** auto (or empty) = picked for each creation; default = Claude Code's own; otherwise low, medium, high, xhigh or max. */
-        String effort = "auto";
+        String effort = MEDIUM;
         /** Lets Claude read the loaded blocks and the player's position. */
         boolean worldAccess = true;
         /** Show new builds in Litematica straight away. */
@@ -64,8 +64,9 @@ public final class ClaudeCraft implements ClientModInitializer {
 
     private static final String DEFAULT = "default";
     private static final String AUTO = "auto";
+    private static final String MEDIUM = "medium";
     private static final List<String> MODELS = List.of(AUTO, "fable", "opus", "sonnet", "haiku", DEFAULT);
-    private static final List<String> EFFORTS = List.of(AUTO, "low", "medium", "high", "xhigh", "max", DEFAULT);
+    private static final List<String> EFFORTS = List.of("low", MEDIUM, "high", "xhigh", "max", DEFAULT);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Pattern BUILD = Pattern.compile("```build\\s*(.*?)```", Pattern.DOTALL);
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
@@ -106,6 +107,7 @@ public final class ClaudeCraft implements ClientModInitializer {
                 if (loaded != null) config = loaded;
                 if ("defaut".equals(config.model)) config.model = DEFAULT; // before the mod was in English
                 if ("defaut".equals(config.effort)) config.effort = DEFAULT;
+                if (auto(config.effort)) config.effort = MEDIUM; // Claude used to choose it
             } else {
                 saveConfig();
             }
@@ -208,8 +210,7 @@ public final class ClaudeCraft implements ClientModInitializer {
                 return true;
             }
             config.effort = effort;
-            changed(effort.equals(AUTO) ? "Effort: auto. Claude will choose for each creation."
-                    : effort.equals(DEFAULT) ? "Effort: the default one." : "Effort: " + effort + ", for every request.");
+            changed(effort.equals(DEFAULT) ? "Effort: the default one." : "Effort: " + effort + ", for every request.");
         } else if (text.matches("world (yes|no)")) {
             config.worldAccess = text.endsWith("yes");
             changed(config.worldAccess ? "Claude sees the blocks loaded around you and your position." : "Claude no longer sees the world.");
@@ -323,10 +324,11 @@ public final class ClaudeCraft implements ClientModInitializer {
     }
 
     private static Choice choose(String text) throws IOException, InterruptedException, ClaudeCli.Failure {
-        String model = imposed(Choice.orderedModel(text), config.model), effort = imposed(Choice.orderedEffort(text), config.effort);
+        String model = imposed(Choice.orderedModel(text), config.model), ordered = Choice.orderedEffort(text);
+        String effort = ordered != null ? ordered : config.effort.equals(DEFAULT) ? "" : config.effort;
         Choice c = Choice.NONE;
-        if (model == null || effort == null) try {
-            c = Choice.parse(cli.once(Choice.question(text, latest, lastModel, model), choiceInstructions, config.claudePath, Choice.ROUTER, Choice.SECONDS)).avoiding(text);
+        if (model == null) try {
+            c = Choice.parse(cli.once(Choice.question(text, latest, lastModel), choiceInstructions, config.claudePath, Choice.ROUTER, Choice.SECONDS)).avoiding(text);
         } catch (ClaudeCli.Failure e) {
             if (cli.isCancelled() || ClaudeCli.find(config.claudePath) == null) throw e;
             // The request itself matters more than the best settings for it.
@@ -335,8 +337,8 @@ public final class ClaudeCraft implements ClientModInitializer {
         boolean creation = c != Choice.NONE;
         c = c.with(model, effort);
         if (creation && !c.model().isEmpty()) lastModel = c.model();
-        if (creation || model != null || effort != null)
-            info("Model: " + label(c.model()) + (c.modelImposed() ? " (imposed)" : "") + ", effort: " + label(c.effort()) + (c.effortImposed() ? " (imposed)" : "")
+        if (creation || model != null || ordered != null)
+            info("Model: " + label(c.model()) + (c.modelImposed() ? " (imposed)" : "") + ", effort: " + label(c.effort()) + (ordered != null ? " (imposed)" : "")
                     + (creation && !c.reason().isEmpty() ? ". " + c.reason() : ""));
         return c;
     }
@@ -631,9 +633,9 @@ public final class ClaudeCraft implements ClientModInitializer {
 
     private static void settings() {
         row("Model", "model", MODELS, auto(config.model) ? AUTO : config.model);
-        row("Effort", "effort", EFFORTS, auto(config.effort) ? AUTO : config.effort);
+        row("Effort", "effort", EFFORTS, config.effort);
         row("See the world", "world", List.of("yes", "no"), config.worldAccess ? "yes" : "no");
-        info("auto = Claude chooses for each creation. Any other choice applies to every request.");
+        info("Model auto = Claude chooses for each creation. Any other choice applies to every request.");
         info("Click to change. More effort = more care, but slower and more expensive.");
     }
 

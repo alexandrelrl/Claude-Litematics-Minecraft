@@ -67,7 +67,7 @@ In game, type `/claude hello`. You do not need to restart Minecraft after instal
 | `/claude stop` | cancel the request in progress |
 | `/claude settings` | choose the model, the effort and the world access in one click |
 | `/claude model <name>` | change the model: `auto`, `fable`, `opus`, `sonnet`, `haiku`, `default` or a full name. Depending on your plan, `fable` may require usage credits |
-| `/claude effort <level>` | change the effort: `auto`, `low`, `medium`, `high`, `xhigh`, `max` or `default` |
+| `/claude effort <level>` | change the effort: `low`, `medium`, `high`, `xhigh`, `max` or `default` |
 | `/claude world <yes or no>` | let Claude see the blocks loaded around you, or not |
 | `/claude trials` | let Claude try its farms and circuits in a test server, or not |
 | `/claude versions [name]` | versions of a construction, with a button to go back to each |
@@ -111,20 +111,20 @@ Examples:
 
 ## Choice of model and effort
 
-- By default (`auto`), Claude chooses both for each creation, and the chat shows its choice:
+- By default (`auto`), Claude chooses the model for each creation, and the chat shows its choice:
 
-| Request | Model | Effort |
-|---|---|---|
-| replacing a block, basic shape, return to a version | `haiku` | `low` |
-| small build, touch-up, pixel art | `sonnet` | `medium` |
-| detailed building, build adapted to your world | `opus` | `high` |
-| very large project, many constraints | `opus` | `xhigh` |
+| Request | Model |
+|---|---|
+| replacing a block, basic shape, return to a version | `haiku` |
+| small build, touch-up, pixel art | `sonnet` |
+| detailed building, build adapted to your world, very large project, farm or circuit | `opus` |
 
-- To impose them once, say so in the request: `/claude build a well with opus, effort max`. You can impose one without the other.
-- To impose them on every request: `/claude model opus`, `/claude effort high`. The value `auto` gives the choice back to Claude.
+- Claude never chooses the effort: it is `medium` until you change it, for every request.
+- To impose them once, say so in the request: `/claude build a well with opus, effort high`. You can impose one without the other.
+- To impose them on every request: `/claude model opus`, `/claude effort high`. `/claude model auto` gives the choice of the model back to Claude.
 - An imposed model is never replaced. If a model chosen automatically is not available on your account, Claude carries on with your account's model.
-- `fable` and the `max` effort are never chosen automatically. A plain question uses your account's settings.
-- This choice is one more short request to Claude (`haiku`), which adds a few seconds. It does not happen if you impose both.
+- `fable` is never chosen automatically. A plain question uses your account's model.
+- This choice is one more short request to Claude (`haiku`), which adds a few seconds. It does not happen if you impose the model.
 
 ## Files and holograms
 
@@ -156,7 +156,7 @@ In game: `/claude settings`. A change applies from the next request on. Everythi
 | `claudePath` | path of `claude.exe`; empty = automatic search |
 | `pythonPath` | path of `python.exe`; empty = automatic search |
 | `model` | `auto` or empty = chosen for each creation; `default` = your account's; otherwise, the model to always use |
-| `effort` | `auto` or empty = chosen for each creation; `default` = the default one; otherwise, the effort to always use |
+| `effort` | effort of every request, `medium` at first; `default` = the default one of Claude Code |
 | `worldAccess` | `true` = Claude can see the loaded blocks and your position |
 | `autoPlace` | `true` = show the hologram automatically |
 
