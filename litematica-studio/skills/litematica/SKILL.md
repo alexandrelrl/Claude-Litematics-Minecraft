@@ -111,5 +111,5 @@ File without a script (made by the user or downloaded): `b = Build.load("x.litem
 - **Crossing roofs** (dormer, turret, wing): the second one replaces blocks of the first and can pierce it. The audit does not see it: look for spots of sky in the roof on the image, and put the blocks of the first roof back at the joints (see the dormer of `medieval_house.py`).
 - **Preview**: if an image that does not come from the plugin is already named `x.png`, the preview is named `x_preview.png`. Read the "Files:" line to open the right one.
 - **States by hand**: no need to compute the shape of a corner stair, a pane or a wall, `save()` takes care of it.
-- **Redstone**: the engine places the blocks but simulates nothing. Warn that the mechanism has to be tested in game.
+- **Redstone and farms**: read `references/redstone.md` before starting. `save()` checks connections, range, filters, supports and `b.expect` scenarios, without simulating anything over time. Warn that the mechanism has to be tried in game.
 - **Very large volumes**: 1 million blocks takes about 10 s. Beyond 2 million, hollow out the interiors.

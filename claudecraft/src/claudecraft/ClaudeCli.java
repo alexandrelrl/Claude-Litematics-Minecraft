@@ -18,7 +18,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 
-/** Runs the locally installed Claude Code in non-interactive mode. Its own tools are off; only the bundled Studio may be added. */
+/** Runs the locally installed Claude Code in non-interactive mode. Of its own tools only web search and fetch are on; the bundled Studio may be added. */
 public final class ClaudeCli {
     public static final class Failure extends Exception {
         public Failure(String message) { super(message); }
@@ -95,9 +95,14 @@ public final class ClaudeCli {
         Files.writeString(system, systemPrompt);
 
         List<String> cmd = new ArrayList<>(List.of(exe.toString(), "-p", "--output-format", "stream-json", "--verbose",
-                "--tools", "", "--strict-mcp-config", "--disable-slash-commands",
+                "--tools", "WebSearch,WebFetch", "--strict-mcp-config", "--disable-slash-commands",
                 "--system-prompt-file", system.toString()));
-        if (mcpConfig != null) cmd.addAll(List.of("--mcp-config", mcpConfig.toString(), "--allowedTools", "mcp__litematica"));
+        String allowed = "WebSearch,WebFetch";
+        if (mcpConfig != null) {
+            cmd.addAll(List.of("--mcp-config", mcpConfig.toString()));
+            allowed += ",mcp__litematica";
+        }
+        cmd.addAll(List.of("--allowedTools", allowed));
         if (model != null && !model.isBlank()) cmd.addAll(List.of("--model", model));
         if (effort != null && !effort.isBlank()) cmd.addAll(List.of("--effort", effort));
         if (sessionId != null) cmd.addAll(List.of("--resume", sessionId));

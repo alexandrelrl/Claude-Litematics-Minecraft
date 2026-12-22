@@ -14,12 +14,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "scripts"))
-from litebuild import Build, audit, blocks, render, world  # noqa: E402
+from litebuild import Build, audit, blocks, redstone, render, world  # noqa: E402
 
 WORKSHOP, LITEMATICS, IMAGES = (Path(p).resolve() for p in sys.argv[1:4])
 CAPTURES, BRIDGE = WORKSHOP / "_captures", WORKSHOP.parent / "bridge.json"
 TIMEOUT = 180
-GUIDES = {"api": "references/api.md", "composition": "references/composition.md", "styles": "references/styles.md",
+GUIDES = {"api": "references/api.md", "redstone": "references/redstone.md", "composition": "references/composition.md", "styles": "references/styles.md",
           "organic": "references/organic.md", "pixelart-3d": "references/pixelart-3d.md",
           "example-house": "examples/medieval_house.py", "example-tower": "examples/cyberpunk_tower.py", "example-dragon": "examples/dragon_island.py"}
 VIEWS = "iso-SE iso-SW iso-NW iso-NE night-SE night-SW night-NW night-NE south north east west top, or y=12 for a section plan"
@@ -181,6 +181,11 @@ def view(name=None, file=None, terrain=None, views=None, zone=None):
     return [{"type": "text", "text": f"{info}\n({axes})"}, picture(png)]
 
 
+def states(name=None, file=None, terrain=None, zone=None):
+    b, axes = source(name, file, terrain)
+    return f"({axes})\n" + redstone.listing(b, zone)
+
+
 def compare(name, zone=None):
     d = folder(name)
     if not index(d)["versions"]:
@@ -328,7 +333,13 @@ def deliver(name):
     shutil.copy2(d / "plan.litematic", d / "delivery.litematic")       # frozen: a later attempt does not change what is delivered
     shutil.copy2(d / "build.py", d / "delivery.py")
     hand_over({"construction": d.name, "name": rep["name"], "size": rep["size"], "blocks": rep["blocks"], "min": rep["min"], "dimension": rep.get("dimension")})
-    return "Delivered. As soon as your answer is complete, the mod will show the hologram" + (" in place of the old one, kept in the history." if index(d)["versions"] else ".")
+    note = ""
+    if rep.get("sheet") or rep.get("to_prepare") or rep.get("mechanism"):
+        note = ("\nTo tell the player, in short: theoretical rate and bottleneck, place and position to stand at, items to put in the filters, "
+                "entities to bring, starting state of the controls, and what has not been tried in game. Sheet: "
+                + json.dumps({**rep.get("sheet", {}), **rep.get("to_prepare", {})}, ensure_ascii=False))
+    return ("Delivered. As soon as your answer is complete, the mod will show the hologram"
+            + (" in place of the old one, kept in the history." if index(d)["versions"] else ".") + note)
 
 
 S = lambda d: {"type": "string", "description": d}
@@ -338,7 +349,7 @@ FILES = {"type": "array", "items": FILE, "minItems": 1}
 NAME = S("short, stable name of the construction, e.g. inn")
 TOOLS = [
     (guide, "Reads a Litematica Studio guide. Do it before the first construction: api, then composition and styles (building), "
-            "organic (creature, tree, terrain) or pixelart-3d.", {"guide": {"type": "string", "enum": list(GUIDES)}}, ["guide"]),
+            "organic (creature, tree, terrain), pixelart-3d, or redstone (circuit, farm, duplication).", {"guide": {"type": "string", "enum": list(GUIDES)}}, ["guide"]),
     (build, "Saves and runs a complete litebuild Python script, then returns the audit and a sheet of images to examine. "
             "The script ends with b.save(), without a path.", {"name": NAME, "script": S("complete Python code"),
       "replace": {"type": "boolean", "description": "true to rewrite entirely a construction already delivered under this name, at the player's request"}}, ["name", "script"]),
@@ -348,6 +359,8 @@ TOOLS = [
     (read_script, "Reads the script of a construction.", {"name": NAME}, ["name"]),
     (view, "Renders images of a construction of the workshop (name), of a litematic of the player (file) or of a world capture (terrain). Views: " + VIEWS + ".",
      {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "views": {"type": "array", "items": {"type": "string"}}, "zone": ZONE}, []),
+    (states, "Lists the exact states (facing, delay, mode, contents, entities) of the orientable blocks, layer by layer. Read it for any circuit: the image does "
+             "not show every orientation.", {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "zone": ZONE}, []),
     (compare, "Compares the current version with the last delivered one; zone = where changes were requested.", {"name": NAME, "zone": ZONE}, ["name"]),
     (search_blocks, "Searches the real block identifiers, with their properties. E.g. copper stairs.",
      {"words": S("English words separated by spaces"), "version": S("Minecraft version, 1.21.11 by default")}, ["words"]),

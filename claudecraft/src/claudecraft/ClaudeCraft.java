@@ -351,7 +351,10 @@ public final class ClaudeCraft implements ClientModInitializer {
 
     /** What to tell the player while Claude works; null = nothing. */
     private static String progress(String tool) {
-        return switch (tool.substring(tool.lastIndexOf("__") + 2)) {
+        int cut = tool.lastIndexOf("__");
+        return switch (cut < 0 ? tool : tool.substring(cut + 2)) {
+            case "WebSearch" -> "Claude is searching the Internet...";
+            case "WebFetch" -> "Claude is reading a web page...";
             case "guide" -> "Claude is reading its building guides...";
             case "build" -> "Claude is building and checking the render...";
             case "edit" -> "Claude is correcting its build...";
@@ -361,6 +364,7 @@ public final class ClaudeCraft implements ClientModInitializer {
             case "unload" -> "Claude is unloading litematics...";
             case "delete" -> "Claude wants to delete files: it is up to you to confirm.";
             case "restore" -> "Claude is going back to an old version...";
+            case "states" -> "Claude is checking the orientations...";
             case "view" -> "Claude is examining the litematic...";
             case "compare" -> "Claude is checking the changes...";
             default -> null;

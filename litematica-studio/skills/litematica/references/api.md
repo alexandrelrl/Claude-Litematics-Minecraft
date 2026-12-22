@@ -25,6 +25,10 @@ For stairs, `facing` is the **high** side: a south roof rising towards the north
 | `b.mirror(axis="x", at=10, part=)` | copies the `< at` side to the other side; `at=10.5` for an even width |
 | `m = b.module()` then `b.stamp(m, x, y, z, facing="east", flip=False)` | reusable module |
 | `b.sign(x, y, z, "oak_sign", ["line 1"], rotation=8)` | sign with text; on a wall: `"oak_wall_sign", facing="south"` |
+| `b.container(x, y, z, "hopper", [("cactus", 41), ("stick", 1)], facing="west")` | filled container, one slot per item |
+| `b.entity("villager", x, y, z)` | entity; pasted in creative only |
+| `b.expect(name, changes, on=[...], off=[...])` | reaction required from a circuit, see `redstone.md` |
+| `b.farm(rate=, criterion=, bottleneck=, source=, compared=[...], conditions=, status=)` | required data sheet of a farm |
 | `b.tops()` | `{(x, z): y}` of the highest full block |
 | `t = b.site(capture)` | anchors in the world: absolute coordinates; returns the terrain, read it with `t.get`, `t.tops()` |
 | `b.protect(x0, y0, z0, x1, y1, z1)` | existing area where placing a block is an error |
@@ -35,7 +39,7 @@ For stairs, `facing` is the **high** side: a south roof rising towards the north
 **Modules**: draw the piece as seen from the south, origin at the bottom left, wall at z = 0, outside at z > 0, inside at z < 0. `stamp(facing=...)` turns everything, block orientation included. Air placed explicitly (`m.set(x, y, 0, "air")`) pierces the receiving wall. Careful: on the north face, "to the right" goes west; on the east, north; on the west, south.
 
 ## Requirements: `b.spec(...)`
-`kind` ("building", "organic", "pixelart", "model"), `size=(x, y, z)` of the whole file with `None` when free, `part_size={"walls": (21, None, 15)}` for a part (without the roof overhang), `tolerance`, `max_size`, `min_size`, `must_have={"*_door": 1, "sea_lantern|*froglight": 20}`, `forbid=["*_wool"]`, `only=[...]` for an imposed palette, `max_blocks`, `parts=[...]` required elements, `symmetric="x"` (and `symmetric_at`), `floating_ok=True`.
+`kind` ("building", "organic", "pixelart", "model", "redstone", "farm", "duplication": the last three make circuit flaws block the delivery, see `redstone.md`), `size=(x, y, z)` of the whole file with `None` when free, `part_size={"walls": (21, None, 15)}` for a part (without the roof overhang), `tolerance`, `max_size`, `min_size`, `must_have={"*_door": 1, "sea_lantern|*froglight": 20}`, `forbid=["*_wool"]`, `only=[...]` for an imposed palette, `max_blocks`, `parts=[...]` required elements, `symmetric="x"` (and `symmetric_at`), `floating_ok=True`.
 
 ## Materials
 - `mix({"stone_bricks": 6, "andesite": 2}, scale=3, seed=1)`: irregular patches. Weights are approximate.

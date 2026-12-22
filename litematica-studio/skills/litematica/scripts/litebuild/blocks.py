@@ -116,7 +116,17 @@ class State:
 
     def color(s, face="side"):
         c = s.e.get("c") or [[128, 128, 128]] * 2
+        if s.name == "redstone_wire":
+            return [90 + 11 * int(s.props["power"]), 0, 0]
+        f = _FRONT.get(s.name)
+        if f:                                  # distinct front and back: the orientation can be read on the image
+            to = s.props.get("facing") or s.props["orientation"].split("_")[0]
+            return list(f[0]) if face == to else list(f[1]) if face == OPP[to] else c[1]
         return c[0] if face == "up" else c[2] if face == "down" and len(c) > 2 else c[1]
+
+
+_FRONT = {"observer": ((60, 60, 70), (215, 40, 40)), "piston": ((190, 150, 95), (70, 70, 70)), "sticky_piston": ((110, 190, 90), (70, 70, 70)),
+          "dropper": ((25, 25, 25), (165, 165, 165)), "dispenser": ((25, 25, 60), (165, 165, 165)), "crafter": ((150, 90, 50), (165, 165, 165))}
 
 
 def state(spec, **props):
