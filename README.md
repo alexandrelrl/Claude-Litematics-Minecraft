@@ -8,7 +8,7 @@ This repository contains two projects, each usable without the other:
 
 | Folder | What | Where it is used |
 |---|---|---|
-| [`claudecraft`](claudecraft) | **ClaudeCraft 1.21.11**, a client-side Fabric mod for Minecraft Java 1.21.11 | in game, with `/claude` |
+| [`claudecraft`](claudecraft) | **ClaudeCraft 1.21.11**, a client-side Fabric mod for Minecraft Java 1.21.11 | in game, with `/claude` or the chat menu |
 | [`litematica-studio`](litematica-studio) | **Litematica Studio 1.4.1**, a Claude plugin with the building engine | in the Claude app |
 
 The version number of the mod is the Minecraft version it is made for.
@@ -16,6 +16,9 @@ The version number of the mod is the Minecraft version it is made for.
 ## What it does
 
 - **Builds as holograms**: Claude writes the build, looks at images of the result and corrects it before delivering. It does not place or break any block.
+- **Chat menu** (J key, can be changed): long messages, pictures and 3D models to reproduce, and a 3D preview you can turn before anything is created.
+- **Farms, circuits and duplications**: Claude works out the mechanism, tries the machine in a private test server if you allow it, measures its rate and improves it, in 10 minutes at most.
+- **Progress popup**: the step, the time left and the best rate, with the machine turning in 3D.
 - **Adapted to the place**: it looks for the spot you mention among the loaded blocks and builds around it.
 - **Versions**: a change replaces the old hologram, and you can go back.
 - **Litematic management**: load, move, unload, delete. Each deletion asks for your confirmation in a popup and goes through a trash.

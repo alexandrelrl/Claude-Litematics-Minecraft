@@ -56,12 +56,27 @@ Without Python, the mod works in simple mode: Claude describes the build without
 
 In game, type `/claude hello`. You do not need to restart Minecraft after installing Claude Code or Python.
 
+## The chat menu
+
+Press **J** in game, or type `/claude menu`. It is the same conversation as with `/claude`, in a window:
+
+- **Long messages**: no length limit. Enter sends, Shift+Enter starts a new line. A message being written is kept when you close the menu.
+- **Pictures and 3D models**: click "Add files..." or drop them on the window, up to 8 per message. Pictures: PNG, JPG, GIF, BMP. 3D models: OBJ, STL, GLB, glTF (they need Python). Claude looks at them, analyzes them and can reproduce them in blocks. Without a text, the message asks to reproduce them.
+- **3D previews**: Claude shows its build in 3D, with the textures of the game. Drag to turn it, click it to enlarge it. In large: right-drag to move, wheel to zoom.
+- **Preview first**: when it is on, Claude shows each build and creates nothing until you click "Create the hologram" or approve it in words. When it is off, the hologram appears straight away, as with `/claude`.
+
+To change the key: Options, Controls, Key Binds, "Claude chat menu" in the Miscellaneous category.
+
+In the previews, chests, beds, signs, banners and heads are drawn as plain boxes.
+
 ## Commands
 
 | Command | Effect |
 |---|---|
 | `/claude <request>` | talk to Claude or ask for a build |
 | `/claude help` | list of commands |
+| `/claude menu` | open the chat menu |
+| `/claude preview [name]` | see a construction in 3D |
 | `/claude setup` | installation steps, with commands to copy in one click |
 | `/claude new` | forget the conversation and start over |
 | `/claude stop` | cancel the request in progress |
@@ -96,7 +111,7 @@ Examples:
 - Claude does not place or break any block: it only creates holograms. On a server, ores are hidden from it.
 - Before delivering, Claude checks its blocks, your dimensions and the requested elements, then examines images of the result.
 - It can start from a litematic of your `schematics` folder. The original is not changed.
-- To convert a picture or a 3D model (PNG, JPG, OBJ, STL, GLB), drop the file into `config/claudecraft/images`.
+- To convert a picture or a 3D model (PNG, JPG, OBJ, STL, GLB), add it to a message in the chat menu, or drop the file into `config/claudecraft/images`.
 - Its scripts and check images stay in `config/claudecraft/workshop`.
 - For redstone, farms and duplications, Claude works out the mechanism, searches the Internet for what it is not sure of, designs the machine and computes its ceiling. If you turn trials on, it then runs it in a test server, looks for what fails and improves it: see below. Otherwise, try the machine in a creative world before building it in survival.
 
@@ -104,7 +119,8 @@ Examples:
 
 While Claude works on a build, a popup at the top right shows the progress, the current step and the time. In detailed mode, it also shows the model turning, its size, the best rate measured, the number of trials, versions and web pages, and the share of your Claude plan already used over 5 hours.
 
-- The J key goes from detailed to compact, then to a simple bar. With the chat open, click the minus button to reduce the popup and the plus button to open it again.
+- With the game's chat open, click the minus button to reduce the popup to a simple bar, and the plus button to open it again.
+- In the chat menu, the title bar shows the progress instead.
 - The percentage is an estimate made from the steps already done: Claude does not know it either. It never goes back, and only reaches 100 % when the build is delivered.
 - `/claude popup off` hides it.
 
@@ -116,7 +132,7 @@ While Claude works on a build, a popup at the top right shows the progress, the 
 - The first trial downloads the server from Mojang (about 60 MB) into `config/claudecraft/trials`.
 - Each trial lasts a minute and a half at most and uses the processor. Up to three variants run together, with up to 1 GB of memory each.
 - The measured rate is that of an empty world: with unlit caves around, a mob farm gives less.
-- A farm, a circuit or a duplication takes 10 minutes at most. When the time is over, you get the last version that was ready. To go further, ask Claude to improve it: that starts another 10 minutes.
+- A farm, a circuit or a duplication takes 10 minutes at most. When the time is over, you get the last version that was ready, as a hologram or, with "Preview first", as a 3D preview to approve. To go further, ask Claude to improve it: that starts another 10 minutes.
 
 ## Choice of model and effort
 
@@ -169,6 +185,7 @@ In game: `/claude settings`. A change applies from the next request on. Everythi
 | `worldAccess` | `true` = Claude can see the loaded blocks and your position |
 | `popup` | progress popup: `detailed`, `compact`, `bar` or `off` |
 | `autoPlace` | `true` = show the hologram automatically |
+| `previewFirst` | `true` = from the chat menu, show a 3D preview and wait for your approval |
 
 ## Common problems
 
@@ -192,7 +209,7 @@ The mod is not loaded. Check that it is in the `mods` folder of the right profil
 
 ## Privacy and usage
 
-- Claude receives the text you write after `/claude`, not the rest of the chat. If world access is on, it also receives your position, the block you are aiming at and, when it needs them, the blocks of the place concerned. Not the content of chests, nor signs, nor other players. `/claude world no` turns all of this off. Other players see neither your requests nor the answers.
+- Claude receives the text you write after `/claude` or in the menu, and the files you add to it, not the rest of the chat. The mod keeps a copy of these files in `config/claudecraft/images`; delete them whenever you want. If world access is on, it also receives your position, the block you are aiming at and, when it needs them, the blocks of the place concerned. Not the content of chests, nor signs, nor other players. `/claude world no` turns all of this off. Other players see neither your requests nor the answers.
 - From the game, Claude only has the mod's building tools. It can read, load, unload and delete your litematics (with a trash), read the files of `config/claudecraft/images`, and write to `config/claudecraft/workshop`. It has no terminal and no access to your other files. It can also search and read pages on the Internet.
 - To read the world and manage your litematics, the mod opens an access reserved for your PC and protected by a token (`config/claudecraft/bridge.json`). It cannot be used to change the world and disappears when the game closes.
 - To build, Claude writes small Python scripts that the mod runs on your PC. They are checked before running and have no access to the Internet, to other programs or to other folders. This protection is serious, but it is not complete isolation.

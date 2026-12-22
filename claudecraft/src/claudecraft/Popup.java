@@ -1,16 +1,9 @@
 package claudecraft;
 
-import net.minecraft.class_10799;
-import net.minecraft.class_1011;
-import net.minecraft.class_1043;
-import net.minecraft.class_2960;
 import net.minecraft.class_310;
 import net.minecraft.class_327;
 import net.minecraft.class_332;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.util.List;
 import java.util.Locale;
 
@@ -18,14 +11,13 @@ import java.util.Locale;
 public final class Popup {
     static final List<String> MODES = List.of("detailed", "compact", "bar", "off");
     private static final int WIDTH = 158, BAR_WIDTH = 124, PAD = 6, LINE = 11, BUTTON = 11;
-    private static final int FRAME_W = 120, FRAME_H = 72, TURN_MS = 1200;
+    private static final int MACHINE_H = 84, STEP_MS = 100;
     private static final int WHITE = 0xFFFFFFFF, GRAY = 0xFFB9B9B9, YELLOW = 0xFFFFD75E, GREEN = 0xFF7DFF7D;
-    private static final class_2960 PICTURE = class_2960.method_60655("claudecraft", "progress");
 
     /** Place of the plus or minus button, as last drawn. */
     private static int buttonX, buttonY;
-    private static int pictureVersion;
-    private static boolean pictureLoaded;
+    private static Picture machine;
+    private static int machineVersion;
     /** What the plus button goes back to. */
     private static String opened = "detailed";
 
@@ -37,16 +29,21 @@ public final class Popup {
 
     public static void draw(class_332 g) {
         class_310 mc = class_310.method_1551();
-        if (!shown() || mc.field_1690.field_1842) return;
+        // The chat menu shows the progress itself.
+        if (!shown() || mc.field_1690.field_1842 || mc.field_1755 instanceof ChatScreen || mc.field_1755 instanceof ViewScreen) {
+            forget();
+            return;
+        }
         String mode = ClaudeCraft.popup();
         boolean bar = mode.equals("bar"), detailed = mode.equals("detailed");
         class_327 font = mc.field_1772;
         Progress.Sheet s = Progress.sheet();
         int w = bar ? BAR_WIDTH : WIDTH, x = g.method_51421() - w - 4;
         int y = mc.field_1724.method_6026().isEmpty() ? 4 : 56; // below the icons of the potion effects
-        boolean picture = detailed && picture(mc, s) && g.method_51443() - y > 230;
+        Picture picture = detailed && g.method_51443() - y > 240 ? machine(s) : null;
+        if (picture == null && !detailed) forget();
         int rows = !detailed ? 0 : (Progress.machine() ? 2 : 0) + (s.size() != null ? 1 : 0) + 3 + (Progress.plan() >= 0 ? 1 : 0);
-        int h = PAD * 2 + 22 + (bar ? 0 : 8 + LINE * 3) + (rows > 0 ? 5 + rows * LINE + (picture ? FRAME_H + 4 : 0) : 0) - 3;
+        int h = PAD * 2 + 22 + (bar ? 0 : 8 + LINE * 3) + (rows > 0 ? 5 + rows * LINE + (picture != null ? MACHINE_H + 4 : 0) : 0) - 3;
 
         g.method_25294(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF000000);
         g.method_25294(x, y, x + w, y + h, 0xFF5B4A8A);
@@ -91,10 +88,9 @@ public final class Popup {
 
         g.method_25294(left, line, right, line + 1, 0xFF3A3346);
         line += 5;
-        if (picture) {
-            int frame = (int) (System.currentTimeMillis() / TURN_MS % 4), fx = (left + right - FRAME_W) / 2;
-            g.method_25290(class_10799.field_56883, PICTURE, fx, line, frame * FRAME_W, 0, FRAME_W, FRAME_H, FRAME_W * 4, FRAME_H);
-            line += FRAME_H + 4;
+        if (picture != null) {
+            picture.draw(g, left, line, right - left, MACHINE_H);
+            line += MACHINE_H + 4;
         }
         if (Progress.machine()) {
             String gain = s.rate() > s.first() && s.first() > 0 ? " (+" + Math.round(100.0 * (s.rate() - s.first()) / s.first()) + "%)" : "";
@@ -122,34 +118,37 @@ public final class Popup {
         g.method_51433(font, v, right - font.method_1727(v), y, color, true);
     }
 
-    private static String cut(class_327 font, String text, int width) {
+    static String cut(class_327 font, String text, int width) {
         String t = text.replace("§", "").replace('\n', ' ');
         return font.method_1727(t) <= width ? t : font.method_27523(t, Math.max(0, width - font.method_1727("..."))) + "...";
+    }
+
+    /** One line for the title bar of the chat menu. */
+    static String brief() {
+        int rest = Progress.secondsLeft();
+        return Progress.percent() + "%  " + Progress.step() + (rest < 0 ? "" : ", " + time(rest) + " left at most");
     }
 
     private static String time(int seconds) {
         return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
     }
 
-    /** Loads the picture of the last version. @return whether there is one to draw */
-    private static boolean picture(class_310 mc, Progress.Sheet s) {
-        if (s.picture() == 0) return false;
-        if (s.picture() == pictureVersion) return pictureLoaded;
-        pictureVersion = s.picture();
-        try (InputStream in = Files.newInputStream(Progress.picture())) {
-            class_1011 image = class_1011.method_4309(in);
-            mc.method_1531().method_4616(PICTURE, new class_1043(() -> "claudecraft progress", image));
-            pictureLoaded = true;
-        } catch (IOException | RuntimeException e) {
-            pictureLoaded = false;
+    /** The last version, seen from an angle that goes round. @return null when there is nothing to draw */
+    private static Picture machine(Progress.Sheet s) {
+        if (s.version() == 0) return null;
+        if (s.version() != machineVersion || machine == null) {
+            forget();
+            machine = Picture.of(Progress.machineFile());
+            machineVersion = s.version();
         }
-        return pictureLoaded;
+        if (machine.error() != null) return null; // too large, or replaced while it was read
+        machine.look(new Model.Camera(System.currentTimeMillis() / STEP_MS * 4 % 360, 28, 1, 0, 0));
+        return machine;
     }
 
-    /** A new request numbers its versions from 1 again. */
-    static void forgetPicture() {
-        pictureVersion = 0;
-        pictureLoaded = false;
+    private static void forget() {
+        if (machine != null) machine.release();
+        machine = null;
     }
 
     /** Click with the chat open. @return true when it was on the button */
@@ -159,10 +158,5 @@ public final class Popup {
         if (!mode.equals("bar")) opened = mode;
         ClaudeCraft.popup(mode.equals("bar") ? opened : "bar");
         return true;
-    }
-
-    /** The J key, with no screen open: detailed, compact, bar, and again. */
-    public static void next() {
-        if (shown()) ClaudeCraft.popup(MODES.get((MODES.indexOf(ClaudeCraft.popup()) + 1) % 3));
     }
 }

@@ -41,8 +41,7 @@ final class Studio {
 
     /** @return the MCP configuration file, or null when Python is missing */
     Path prepare(String configuredPython, Path litematics) throws IOException, InterruptedException {
-        if (python == null || !Files.isRegularFile(python)) python = findPython(configuredPython);
-        if (python == null) return null;
+        if (python(configuredPython) == null) return null;
         unpack();
         Files.createDirectories(images());
         Files.createDirectories(workshop());
@@ -61,6 +60,23 @@ final class Studio {
         Files.writeString(file, root.toString());
         Files.deleteIfExists(deliveryFile());
         return file;
+    }
+
+    /** Turns a 3D file into plain triangles, see mesh.py. */
+    void mesh(Path model, Path output, String configuredPython) throws IOException, InterruptedException {
+        Path exe = python(configuredPython);
+        if (exe == null) throw new IOException("3D files need Python: /claude setup, step 3");
+        unpack();
+        Process p = new ProcessBuilder(exe.toString(), "-I", "-B", dir.resolve("studio").resolve("mesh.py").toString(), model.toString(), output.toString())
+                .redirectErrorStream(true).start();
+        String said = Attachment.output(p, 120);
+        if (p.exitValue() != 0) throw new IOException(said.isEmpty() ? "unreadable model" : said.length() > 200 ? said.substring(0, 200) : said);
+    }
+
+    /** Also asked by the thread that reads the files. */
+    private synchronized Path python(String configured) throws InterruptedException {
+        if (python == null || !Files.isRegularFile(python)) python = findPython(configured);
+        return python;
     }
 
     /** @return what Claude delivered during the last request, or null */
@@ -105,7 +121,7 @@ final class Studio {
         return workshop().resolve("delivery.json");
     }
 
-    private void unpack() throws IOException {
+    private synchronized void unpack() throws IOException {
         if (unpacked) return;
         for (String name : new String(resource("index.txt"), StandardCharsets.UTF_8).split("\\R")) {
             if (name.isBlank()) continue;

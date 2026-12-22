@@ -20,8 +20,8 @@ final class Progress {
     private static final long LINGER = 15_000;
 
     /** What the studio says about the construction. Zero or null = not known yet. */
-    record Sheet(String name, int[] size, int blocks, int version, int picture, int rate, String item, int first) {}
-    private static final Sheet NOTHING = new Sheet(null, null, 0, 0, 0, 0, null, 0);
+    record Sheet(String name, int[] size, int blocks, int version, int rate, String item, int first) {}
+    private static final Sheet NOTHING = new Sheet(null, null, 0, 0, 0, null, 0);
 
     private static volatile boolean visible, running, machine, finished;
     private static volatile long start, phaseStart, end, read;
@@ -82,6 +82,7 @@ final class Progress {
             case "view", "states", "compare" -> step("Checking the result", machine ? 2 : 3);
             case "search_world", "capture_world" -> step("Looking at the terrain", 1);
             case "deliver" -> step(machine ? "A version is ready, improving it" : "Preparing the hologram", machine ? 4 : 3);
+            case "preview" -> step(machine ? "A version is ready, improving it" : "Preparing the 3D preview", machine ? 4 : 3);
             default -> { }
         }
     }
@@ -161,7 +162,7 @@ final class Progress {
     static int pages() { return pages; }
     static int plan() { return plan; }
     static boolean machine() { return machine; }
-    static Path picture() { return workshop.resolve("progress.png"); }
+    static Path machineFile() { return workshop.resolve("progress.litematic"); }
 
     static String title() {
         String name = sheet.name;
@@ -182,7 +183,7 @@ final class Progress {
                     size = new int[3];
                     for (int i = 0; i < 3; i++) size[i] = o.getAsJsonArray("size").get(i).getAsInt();
                 }
-                sheet = new Sheet(o.has("name") ? o.get("name").getAsString() : null, size, number(o, "blocks"), number(o, "version"), number(o, "picture"),
+                sheet = new Sheet(o.has("name") ? o.get("name").getAsString() : null, size, number(o, "blocks"), number(o, "version"),
                         number(o, "rate"), o.has("item") ? o.get("item").getAsString() : null, number(o, "first"));
             }
         } catch (IOException | RuntimeException ignored) {

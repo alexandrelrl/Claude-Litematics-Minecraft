@@ -62,6 +62,8 @@ public final class ClaudeCraft implements ClientModInitializer {
         boolean autoPlace = true;
         /** Progress popup: detailed, compact, bar or off. */
         String popup = "detailed";
+        /** From the menu, Claude shows a 3D preview and waits before creating a hologram. */
+        boolean previewFirst = true;
     }
 
     private static final String DEFAULT = "default";
@@ -97,6 +99,11 @@ public final class ClaudeCraft implements ClientModInitializer {
     /** Construction that /claude versions and /claude revert talk about. */
     private static volatile String latest;
     private static volatile boolean busy;
+    /** The request being handled, to remember what a preview answers to. */
+    private static volatile String current = "";
+    private static int previews;
+    /** Whether the request being handled showed the player a construction to approve. */
+    private static volatile boolean previewed;
 
     @Override
     public void onInitializeClient() {
@@ -133,6 +140,7 @@ public final class ClaudeCraft implements ClientModInitializer {
         } catch (IOException e) {
             System.err.println("[ClaudeCraft] guide not saved: " + e);
         }
+        clearPreviews();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> cli.cancel()));
     }
 
@@ -152,7 +160,7 @@ public final class ClaudeCraft implements ClientModInitializer {
     /** Adds /claude to the client's command tree, for coloring and completion only. */
     public static <S> void addToTree(CommandDispatcher<S> dispatcher) {
         LiteralArgumentBuilder<S> root = LiteralArgumentBuilder.<S>literal("claude").executes(c -> 1);
-        for (String sub : new String[]{"help", "setup", "new", "stop", "settings", "versions", "revert", "recover", "trials", "popup"})
+        for (String sub : new String[]{"help", "setup", "new", "stop", "settings", "versions", "revert", "recover", "trials", "popup", "menu", "preview"})
             root.then(LiteralArgumentBuilder.<S>literal(sub).executes(c -> 1));
         choices(root, "model", MODELS);
         choices(root, "effort", EFFORTS);
@@ -200,7 +208,7 @@ public final class ClaudeCraft implements ClientModInitializer {
                 error("Not saved: " + e.getMessage());
             }
         } else if (text.equals("popup")) {
-            show(gray("[Claude] Progress popup (key J in game): "));
+            show(gray("[Claude] Progress popup: "));
             row("Popup", "popup", Popup.MODES, config.popup);
         } else if (text.matches("popup (" + String.join("|", Popup.MODES) + ")")) {
             popup(text.substring(6));
@@ -237,6 +245,10 @@ public final class ClaudeCraft implements ClientModInitializer {
             } catch (IOException e) {
                 error("Recovery failed: " + e.getMessage());
             }
+        } else if (text.equals("menu")) {
+            ChatMenu.open();
+        } else if (text.matches("preview( [a-z0-9_]+)?")) {
+            preview(text.substring(7).trim());
         } else if (text.matches("versions( \\S+)?")) {
             versions(text.substring(8).trim());
         } else if (text.matches("revert( [a-z0-9_]+)??( \\d+)?")) {
@@ -245,19 +257,54 @@ public final class ClaudeCraft implements ClientModInitializer {
                 busy = true;
                 WORKER.execute(() -> goBack(text.substring(6).trim()));
             }
-        } else if (busy) {
-            error("Claude is already working: wait for the answer or type /claude stop.");
         } else {
-            busy = true;
-            cli.begin();
-            Popup.forgetPicture();
-            Progress.begin(request, studio.workshop());
-            show(class_2561.method_43470("You > ").method_27692(class_124.field_1080)
-                    .method_10852(class_2561.method_43470(request).method_27692(class_124.field_1068)));
-            info("Claude is thinking...");
-            WORKER.execute(() -> work(request));
+            submit(request, List.of(), false);
         }
         return true;
+    }
+
+    /** @return false when Claude is already working */
+    static boolean submit(String request, List<Attachment> files, boolean menu) {
+        if (busy) {
+            error("Claude is already working: wait for the answer or type /claude stop.");
+            return false;
+        }
+        busy = true;
+        current = request;
+        previewed = false;
+        cli.begin();
+        Progress.begin(request.isBlank() ? "Request" : request, studio.workshop());
+        // The game's chat only gets the beginning of a long request; the menu keeps it all.
+        String flat = request.replaceAll("\\s+", " "), brief = flat.length() > 200 ? flat.substring(0, 200) + "..." : flat;
+        if (!files.isEmpty()) brief += files.size() == 1 ? " (1 file)" : " (" + files.size() + " files)";
+        chat(class_2561.method_43470("You > ").method_27692(class_124.field_1080)
+                .method_10852(class_2561.method_43470(brief).method_27692(class_124.field_1068)));
+        for (String line : request.replace("\r", "").replace("§", "").split("\n")) Transcript.text(Transcript.Kind.PLAYER, class_2561.method_43470(line));
+        for (Attachment a : files) Transcript.add(new Transcript.Entry(Transcript.Kind.PLAYER, null, null, Picture.of(a)));
+        info("Claude is thinking...");
+        WORKER.execute(() -> work(request, files, menu && config.previewFirst));
+        return true;
+    }
+
+    static boolean busy() {
+        return busy;
+    }
+
+    static boolean previewFirst() {
+        return config.previewFirst;
+    }
+
+    static void togglePreviewFirst() {
+        config.previewFirst = !config.previewFirst;
+        try {
+            saveConfig();
+        } catch (IOException e) {
+            error("Config not saved: " + e.getMessage());
+        }
+    }
+
+    static Attachment read(Path file) throws IOException, InterruptedException {
+        return Attachment.read(file, studio, config.pythonPath);
     }
 
     /** The commands of the first versions were in French: they still work, but only as whole commands. */
@@ -273,18 +320,18 @@ public final class ClaudeCraft implements ClientModInitializer {
         return (first + " " + rest).trim();
     }
 
-    private static void work(String text) {
+    private static void work(String text, List<Attachment> files, boolean previewFirst) {
         try {
             adoptEdits();
             Path mcp = studio.prepare(config.pythonPath, litematicsDir());
-            String prompt = prompt(text);
-            Choice choice = choose(text);
+            String prompt = prompt(text, files, previewFirst);
+            Choice choice = choose(files.isEmpty() ? text : text + "\n[attached: " + (files.stream().anyMatch(a -> a.model != null) ? "3D model" : "picture") + " to look at]");
             if (mcp != null) {
                 String[] last = {""};
                 String answer;
                 boolean cut = false;
                 try {
-                    answer = ask(prompt, studioInstructions, choice, mcp, (tool, input) -> {
+                    answer = ask(prompt, files, studioInstructions, choice, mcp, (tool, input) -> {
                         if (machine(tool, input)) cli.limit(MACHINE_SECONDS);
                         Progress.tool(tool, input, machine(tool, input));
                         String step = progress(tool);
@@ -298,10 +345,11 @@ public final class ClaudeCraft implements ClientModInitializer {
                 notes.clear();
                 Studio.Delivery d = studio.takeDelivery();
                 say(answer.trim());
-                if (d != null) Progress.delivered();
+                if (d != null || previewed) Progress.delivered();
                 if (cut) {
-                    notes.add("the previous request was cut after 10 minutes" + (d == null ? ", nothing was delivered" : "; the player got the last delivered version of " + d.construction()));
-                    if (d == null) error("The 10 minutes are over and no version was ready. Ask again: Claude can carry on from its last attempt.");
+                    notes.add("the previous request was cut after 10 minutes" + (d == null ? previewed ? "; the player can approve the last preview" : ", nothing was delivered" : "; the player got the last delivered version of " + d.construction()));
+                    if (d == null && previewed) info("The 10 minutes are over: the last version that was ready is in the menu, in 3D. Approve it there, or ask Claude to improve it.");
+                    else if (d == null) error("The 10 minutes are over and no version was ready. Ask again: Claude can carry on from its last attempt.");
                     else info("The 10 minutes are over: here is the last version that was ready. Ask Claude to improve it to go further.");
                 }
                 if (d != null) receive(d, text);
@@ -311,7 +359,7 @@ public final class ClaudeCraft implements ClientModInitializer {
                 pythonHintShown = true;
                 info("Python was not found: builds in simple mode. For better results, /claude setup");
             }
-            String reply = ask(prompt, instructions, choice, null, (tool, input) -> {});
+            String reply = ask(prompt, files, instructions, choice, null, (tool, input) -> {});
             notes.clear();
             Blueprint blueprint = null;
             Matcher m = BUILD.matcher(reply);
@@ -323,7 +371,7 @@ public final class ClaudeCraft implements ClientModInitializer {
                 } catch (RuntimeException e) {
                     info("Invalid plan, asking for a correction...");
                     String fixed = ask("Your build block is invalid: " + e.getMessage()
-                            + ". Send back only the complete, corrected build block.", instructions, choice, null, (tool, input) -> {});
+                            + ". Send back only the complete, corrected build block.", List.of(), instructions, choice, null, (tool, input) -> {});
                     m = BUILD.matcher(fixed);
                     if (!m.find()) throw new ClaudeCli.Failure("Claude did not send a corrected plan.");
                     blueprint = Blueprint.parse(m.group(1), ClaudeCraft::canonical);
@@ -331,7 +379,7 @@ public final class ClaudeCraft implements ClientModInitializer {
             } else {
                 say(reply.trim());
             }
-            if (blueprint != null) save(blueprint, text);
+            if (blueprint != null) save(blueprint, text, previewFirst);
         } catch (ClaudeCli.Failure e) {
             error(e.getMessage());
         } catch (Exception e) {
@@ -386,18 +434,18 @@ public final class ClaudeCraft implements ClientModInitializer {
         return c;
     }
 
-    private static String ask(String text, String system, Choice choice, Path mcp,
+    private static String ask(String text, List<Attachment> files, String system, Choice choice, Path mcp,
                               java.util.function.BiConsumer<String, com.google.gson.JsonObject> onTool)
             throws IOException, InterruptedException, ClaudeCli.Failure {
         try {
-            return cli.ask(text, system, config.claudePath, choice.model(), choice.effort(), mcp, onTool);
+            return cli.ask(text, files, system, config.claudePath, choice.model(), choice.effort(), mcp, onTool);
         } catch (ClaudeCli.Failure e) {
             // A model picked for the player may be out of reach of the account; one the player asked for must not be swapped.
             if (choice.modelImposed() || choice.model().isEmpty() || cli.isCancelled()
                     || !e.getMessage().toLowerCase(java.util.Locale.ROOT).matches("(?s).*(credit|limit|access|model|plan).*")) throw e;
             info(choice.model() + " is not available: carrying on with your account's model.");
             lastModel = null;
-            return cli.ask(text, system, config.claudePath, "", choice.effort(), mcp, onTool);
+            return cli.ask(text, files, system, config.claudePath, "", choice.effort(), mcp, onTool);
         }
     }
 
@@ -424,6 +472,7 @@ public final class ClaudeCraft implements ClientModInitializer {
             case "restore" -> "Claude is going back to an old version...";
             case "trial" -> "Claude is trying the machine in a test server...";
             case "states" -> "Claude is checking the orientations...";
+            case "preview" -> "Claude is preparing the 3D preview...";
             case "view" -> "Claude is examining the litematic...";
             case "compare" -> "Claude is checking the changes...";
             default -> null;
@@ -453,11 +502,13 @@ public final class ClaudeCraft implements ClientModInitializer {
 
     // --- Versions ---
 
-    private static String prompt(String text) {
+    private static String prompt(String text, List<Attachment> files, boolean previewFirst) {
         StringBuilder s = new StringBuilder();
         String where = config.worldAccess ? WorldBridge.context() : null;
         if (where != null) s.append("[Game: ").append(where).append("]\n");
         for (String n : List.copyOf(notes)) s.append("[Mod: ").append(n).append("]\n");
+        for (Attachment a : files) s.append("[Mod: ").append(a.describe()).append("]\n");
+        if (previewFirst) s.append("[Mod: preview first. A new or changed build must be shown with a 3D preview and approved before it is delivered]\n");
         return s.isEmpty() ? text : s.append('\n').append(text).toString();
     }
 
@@ -479,9 +530,11 @@ public final class ClaudeCraft implements ClientModInitializer {
             return;
         }
         deliver(h, d.build(), d.file(), d.script(), request);
+        Preview p = Transcript.preview(d.construction());
+        if (p != null) p.created = true;
     }
 
-    private static void save(Blueprint b, String request) throws Exception {
+    private static void save(Blueprint b, String request, boolean previewFirst) throws Exception {
         if (!b.problems.isEmpty()) {
             String list = String.join(", ", b.problems);
             error("Unknown elements ignored: " + (list.length() > 200 ? list.substring(0, 200) + "..." : list));
@@ -499,10 +552,102 @@ public final class ClaudeCraft implements ClientModInitializer {
         Path tmp = Files.createTempFile("claudecraft", ".litematic");
         try {
             LitematicWriter.write(b, tmp);
-            deliver(h, v, tmp, null, request);
+            if (previewFirst) {
+                preview(new Preview(b.name, h.slug, null, keep(tmp, ".litematic"), null, v, request, v.size, v.blocks));
+                info("Nothing is created yet: approve the preview in the menu, or ask for a change.");
+            } else deliver(h, v, tmp, null, request);
         } finally {
             Files.deleteIfExists(tmp);
         }
+    }
+
+    // --- 3D previews ---
+
+    private static Path previewDir() {
+        return studio.workshop().resolveSibling("previews");
+    }
+
+    /** The previews of the last session are of no use: the conversation they belong to is gone. */
+    private static void clearPreviews() {
+        if (!Files.isDirectory(previewDir())) return;
+        try (var s = Files.list(previewDir())) {
+            for (Path p : s.toList()) if (p.getFileName().toString().matches("\\d+\\.(litematic|py)")) Files.deleteIfExists(p);
+        } catch (IOException e) {
+            System.err.println("[ClaudeCraft] old previews not removed: " + e);
+        }
+    }
+
+    private static synchronized Path keep(Path file, String kind) throws IOException {
+        Files.createDirectories(previewDir());
+        return Files.copy(file, previewDir().resolve(++previews + kind), StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** Shows it in the menu, and says so in the chat when the menu is closed. */
+    private static void preview(Preview p) {
+        Transcript.add(new Transcript.Entry(Transcript.Kind.CLAUDE, null, p, null));
+        class_310 mc = class_310.method_1551();
+        mc.execute(() -> {
+            if (!(mc.field_1755 instanceof ChatScreen)) chat(gray("[Claude] 3D preview of " + p.title.replace("§", "") + " ").method_10852(button("Open", "/claude menu", false)));
+        });
+    }
+
+    /** Asked by the preview tool: a construction of the workshop (its files were frozen by server.py), or a file of the player. */
+    static com.google.gson.JsonObject showPreview(com.google.gson.JsonObject q) throws IOException {
+        if (q.has("file")) {
+            Path file = LitematicaFiles.existing(q.get("file").getAsString());
+            String name = LitematicaFiles.relative(file);
+            preview(new Preview(name, null, name, keep(file, ".litematic"), null, null, null, null, 0));
+        } else {
+            Versions.Version v = GSON.fromJson(q, Versions.Version.class);
+            String slug = Versions.slug(q.get("construction").getAsString());
+            Path home = studio.workshop().resolve(slug);
+            previewed = true;
+            preview(new Preview(v.name, slug, null, keep(home.resolve("preview.litematic"), ".litematic"), keep(home.resolve("preview.py"), ".py"), v, current, v.size, v.blocks));
+        }
+        return new com.google.gson.JsonObject();
+    }
+
+    /** /claude preview: the current version of a construction. */
+    private static void preview(String name) {
+        try {
+            Versions h = history(name);
+            if (h == null) return;
+            Versions.Version v = h.current();
+            preview(new Preview(h.slug + ", version " + v.n, h.slug, null, keep(h.file(v), ".litematic"), null, null, null, v.size, v.blocks));
+            ChatMenu.open();
+        } catch (IOException e) {
+            error("Preview impossible: " + e.getMessage());
+        }
+    }
+
+    /** The player approves a preview: exactly what they saw is delivered, without asking Claude again. */
+    static void accept(Preview p) {
+        if (busy || p.created || !p.usable()) return;
+        busy = true;
+        p.created = true;
+        WORKER.execute(() -> {
+            try {
+                if (p.owned != null) {
+                    com.google.gson.JsonObject q = new com.google.gson.JsonObject();
+                    q.addProperty("op", "load");
+                    q.addProperty("file", p.owned);
+                    info(p.owned + ": " + onGame(() -> LitematicaFiles.answer(q)).get("result").getAsString());
+                    return;
+                }
+                adoptEdits();
+                Versions h = Versions.of(studio.workshop(), p.slug);
+                deliver(h, p.version, p.file, p.script, p.request);
+                h.restoreWorkshop(p.version); // the next change starts from what was approved
+                notes.add("the player approved the 3D preview of \"" + p.slug + "\": the mod delivered it as version " + p.version.n
+                        + ", and its script is the one of that version. Do not deliver it again");
+            } catch (Exception e) {
+                p.created = false;
+                e.printStackTrace();
+                error("Error: " + e.getMessage());
+            } finally {
+                busy = false;
+            }
+        });
     }
 
     private static void deliver(Versions h, Versions.Version v, Path file, Path script, String request) throws Exception {
@@ -709,11 +854,13 @@ public final class ClaudeCraft implements ClientModInitializer {
 
     private static void help() {
         info("/claude <request>: talk to Claude or ask for a build");
+        info("/claude menu, or the key of the menu (J unless you changed it): the chat in a window, for long messages, pictures and 3D previews");
+        info("/claude preview: see a construction in 3D");
         info("/claude setup: install and connect Claude Code");
         info("/claude new: forget the conversation");
         info("/claude stop: cancel the request in progress");
         info("/claude settings: choose the model, the effort and the world access");
-        info("/claude popup: choose how the progress popup looks (key J)");
+        info("/claude popup: choose how the progress popup looks");
         info("/claude trials: let Claude try its machines in a test server");
         info("/claude versions: see the versions of a construction");
         info("/claude recover: undo the last deletion of files");
@@ -754,20 +901,29 @@ public final class ClaudeCraft implements ClientModInitializer {
         boolean first = true;
         for (String line : text.replace("\r", "").replace("§", "").split("\n+")) {
             class_5250 body = class_2561.method_43470(line).method_27692(class_124.field_1068);
-            show(first ? class_2561.method_43470("Claude > ").method_27692(class_124.field_1065).method_10852(body) : body);
+            chat(first ? class_2561.method_43470("Claude > ").method_27692(class_124.field_1065).method_10852(body) : body);
+            Transcript.text(Transcript.Kind.CLAUDE, class_2561.method_43470(line));
             first = false;
         }
     }
 
     private static void info(String text) {
-        show(class_2561.method_43470("[Claude] " + text).method_27692(class_124.field_1080));
+        chat(class_2561.method_43470("[Claude] " + text).method_27692(class_124.field_1080));
+        Transcript.text(Transcript.Kind.INFO, class_2561.method_43470(text));
     }
 
-    private static void error(String text) {
-        show(class_2561.method_43470("[Claude] " + text).method_27692(class_124.field_1061));
+    static void error(String text) {
+        chat(class_2561.method_43470("[Claude] " + text).method_27692(class_124.field_1061));
+        Transcript.text(Transcript.Kind.ERROR, class_2561.method_43470(text));
     }
 
     static void show(class_2561 text) {
+        Transcript.text(Transcript.Kind.INFO, text);
+        chat(text);
+    }
+
+    /** The game's chat only, not the menu. */
+    private static void chat(class_2561 text) {
         class_310 mc = class_310.method_1551();
         mc.execute(() -> {
             if (mc.field_1724 != null) mc.field_1724.method_7353(text, false);

@@ -1,22 +1,30 @@
 package claudecraft.mixin;
 
-import claudecraft.Popup;
-import net.minecraft.class_11908;
-import net.minecraft.class_309;
-import net.minecraft.class_310;
+import claudecraft.ChatMenu;
+import net.minecraft.class_304;
+import net.minecraft.class_315;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** class_309 receives the keyboard. */
-@Mixin(class_309.class)
-abstract class KeyMixin {
-    private static final int PRESSED = 1, J = 74;
+import java.util.Arrays;
 
-    @Inject(method = "method_1466", at = @At("HEAD"))
-    private void claudecraft$key(long window, int action, class_11908 key, CallbackInfo ci) {
-        class_310 game = class_310.method_1551();
-        if (action == PRESSED && key.comp_4795() == J && game.method_18854() && game.field_1755 == null) Popup.next();
+/** class_315 holds the options. The key joins the list before the options are read, so that the player's choice is kept. */
+@Mixin(class_315.class)
+abstract class KeyMixin {
+    @Mutable
+    @Final
+    @Shadow
+    public class_304[] field_1839;
+
+    @Inject(method = "method_1636", at = @At("HEAD"))
+    private void claudecraft$addKey(CallbackInfo ci) {
+        if (Arrays.asList(field_1839).contains(ChatMenu.KEY)) return;
+        field_1839 = Arrays.copyOf(field_1839, field_1839.length + 1);
+        field_1839[field_1839.length - 1] = ChatMenu.KEY;
     }
 }

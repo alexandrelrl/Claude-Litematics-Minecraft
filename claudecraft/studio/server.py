@@ -9,7 +9,6 @@ import re
 import shutil
 import subprocess
 import sys
-import threading
 import time
 import unicodedata
 from pathlib import Path
@@ -39,56 +38,29 @@ class Problem(Exception):
 
 
 # --- progress popup of the mod ---------------------------------------------------
-FRAME = (120, 72)
 progress = {}
-progress_lock = threading.Lock()
 
 
 def tell(**values):
     """What the popup of the mod shows about the machine in progress."""
-    with progress_lock:
-        progress.update(values)
-        tmp = WORKSHOP / "progress.tmp"
-        try:
-            tmp.write_text(json.dumps(progress, ensure_ascii=False), "utf-8")
-            tmp.replace(WORKSHOP / "progress.json")
-        except OSError:
-            pass                                                          # being read by the game: the next one will pass
-
-
-def fitted(im, w, h):
-    """The picture reduced to w x h, centered."""
-    out = render.Img(w, h, render.SKY)
-    k = max(im.w / w, im.h / h)
-    x0, y0 = (w - im.w / k) / 2, (h - im.h / k) / 2
-    for y in range(h):
-        for x in range(w):
-            a, b = int((x - x0) * k), int((y - y0) * k)
-            if 0 <= a < im.w and 0 <= b < im.h:
-                spots = [(min(b + j, im.h - 1)) * im.w + min(a + i, im.w - 1) for i in (0, int(k / 2)) for j in (0, int(k / 2))]
-                for c, o in zip(out.c, im.c):
-                    c[y * w + x] = sum(o[s] for s in spots) // 4
-    return out
-
-
-def turn(d, number):
-    """Four views of the last attempt side by side, for the turning model of the popup. Runs beside the tools: Claude does not wait for it."""
+    progress.update(values)
+    tmp = WORKSHOP / "progress.tmp"
     try:
-        b, strip = latest(d), render.Img(FRAME[0] * 4, FRAME[1], render.SKY)
-        for i, corner in enumerate(("SE", "SW", "NW", "NE")):
-            strip.paste(fitted(render.iso(b, corner, max_px=360), *FRAME), i * FRAME[0], 0)
-        strip.png(WORKSHOP / "progress.png")
-        if progress.get("version") == number:
-            tell(picture=number)
-    except Exception as e:                                            # only a picture: never disturbs the construction
-        print(f"popup picture: {type(e).__name__}: {e}", file=sys.stderr)
+        tmp.write_text(json.dumps(progress, ensure_ascii=False), "utf-8")
+        tmp.replace(WORKSHOP / "progress.json")
+    except OSError:
+        pass                                                          # being read by the game: the next one will pass
 
 
 def built(d):
     rep = json.loads((d / "report.json").read_text("utf-8"))
-    number = progress.get("version", 0) + 1
-    tell(name=rep.get("name") or d.name, size=rep["size"], blocks=rep["blocks"], version=number)
-    threading.Thread(target=turn, args=(d, number), daemon=True).start()
+    copy = WORKSHOP / "progress.copy"                                 # the mod draws it while Claude goes on
+    try:
+        shutil.copyfile(d / "plan.litematic", copy)
+        copy.replace(WORKSHOP / "progress.litematic")
+    except OSError:
+        pass                                                          # being read by the game: the next one will pass
+    tell(name=rep.get("name") or d.name, size=rep["size"], blocks=rep["blocks"], version=progress.get("version", 0) + 1)
 
 
 def measured(text, steps):
@@ -314,7 +286,7 @@ def timed(name, content):
     late = (" LATE: deliver the best version you have NOW, without another change." if left() < 150
             else " Last round: deliver what works, then stop." if left() < 210
             else " Once a version that works is delivered, use the time until 7:30 to raise its rate." if left() < 420 else "")
-    return content + [{"type": "text", "text": f"[Clock: {clock()} of {LIMIT // 60}:00, then the request is cut and the last delivered version is kept.{late}]"}]
+    return content + [{"type": "text", "text": f"[Clock: {clock()} of {LIMIT // 60}:00, then the request is cut and the last version delivered, or shown with preview, is kept.{late}]"}]
 
 
 def trial(names, minutes=20, samples=4, player=None, steps=(), dimension="overworld", biome="plains", y=None, mode="creative"):
@@ -450,14 +422,37 @@ def deliver(name):
     shutil.copy2(d / "plan.litematic", d / "delivery.litematic")       # frozen: a later attempt does not change what is delivered
     shutil.copy2(d / "build.py", d / "delivery.py")
     hand_over({"construction": d.name, "name": rep["name"], "size": rep["size"], "blocks": rep["blocks"], "min": rep["min"], "dimension": rep.get("dimension")})
+    return ("Delivered. As soon as your answer is complete, the mod will show the hologram"
+            + (" in place of the old one, kept in the history." if index(d)["versions"] else ".") + facts(b, rep))
+
+
+def facts(b, rep):
+    """What the answer must say about a machine."""
     note = ""
     if rep.get("sheet") or rep.get("to_prepare") or rep.get("mechanism"):
         note = ("\nThis exact version ran in a trial: give the measured rate." if tried(b) else "\nThis exact version never ran in a trial: say so.")
         note += ("\nTo tell the player, in short: rate and bottleneck, place and position to stand at, items to put in the filters, "
                 "entities to bring, starting state of the controls, and what has not been tried in game. Sheet: "
                 + json.dumps({**rep.get("sheet", {}), **rep.get("to_prepare", {})}, ensure_ascii=False))
-    return ("Delivered. As soon as your answer is complete, the mod will show the hologram"
-            + (" in place of the old one, kept in the history." if index(d)["versions"] else ".") + note)
+    return note
+
+
+def preview(name=None, file=None):
+    if file:
+        world.ask(BRIDGE, "preview", file=file)
+        return "The player sees it in 3D in the chat menu."
+    if not name:
+        raise Problem("Give name or file.")
+    d = folder(name)
+    b = latest(d)
+    rep = json.loads((d / "report.json").read_text("utf-8"))
+    if rep["errors"]:
+        raise Problem("Preview refused, errors remain:\n" + "\n".join(rep["errors"]))
+    shutil.copy2(d / "plan.litematic", d / "preview.litematic")
+    shutil.copy2(d / "build.py", d / "preview.py")
+    world.ask(BRIDGE, "preview", construction=d.name, name=rep["name"], size=rep["size"], blocks=rep["blocks"], min=rep["min"],
+              **({"dimension": rep["dimension"]} if rep.get("dimension") else {}))
+    return ("The player sees it in 3D in the chat menu, with a button that creates the hologram. If they must approve it first, do not call deliver." + facts(b, rep))
 
 
 S = lambda d: {"type": "string", "description": d}
@@ -494,6 +489,8 @@ TOOLS = [
           "times": {"type": "integer", "minimum": 1, "description": "repeat the step, e.g. to follow a machine tick by tick"}}}},
       "dimension": {"type": "string", "enum": ["overworld", "the_nether", "the_end"]}, "biome": S("biome of the whole overworld, plains by default"),
       "y": {"type": "integer", "description": "world Y of the script's y=0, if the height matters"}, "mode": {"type": "string", "enum": ["creative", "survival"]}}, ["names"]),
+    (preview, "Shows the player a 3D view they can turn, in the chat menu: a construction of the workshop (name), with a button to create it, "
+              "or one of their litematics (file). Creates nothing. To look at a build yourself, use view.", {"name": NAME, "file": FILE}, []),
     (compare, "Compares the current version with the last delivered one; zone = where changes were requested.", {"name": NAME, "zone": ZONE}, ["name"]),
     (search_blocks, "Searches the real block identifiers, with their properties. E.g. copper stairs.",
      {"words": S("English words separated by spaces"), "version": S("Minecraft version, 1.21.11 by default")}, ["words"]),
