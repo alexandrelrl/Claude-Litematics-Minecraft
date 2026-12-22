@@ -15,6 +15,9 @@ $cp += "$libs\com\mojang\brigadier\1.3.10\brigadier-1.3.10.jar"
 $cp += "$libs\com\google\code\gson\gson\2.13.2\gson-2.13.2.jar"
 $cp += "$libs\net\fabricmc\fabric-loader\0.20.1\fabric-loader-0.20.1.jar"
 $cp += "$libs\net\fabricmc\sponge-mixin\0.17.5+mixin.0.8.7\sponge-mixin-0.17.5+mixin.0.8.7.jar"
+$cp += "$libs\org\lwjgl\lwjgl\3.3.3\lwjgl-3.3.3.jar"
+$cp += "$libs\org\lwjgl\lwjgl-tinyfd\3.3.3\lwjgl-tinyfd-3.3.3.jar"
+$cp += "$libs\org\joml\joml\1.10.8\joml-1.10.8.jar"
 $cp += "$libs\it\unimi\dsi\fastutil\8.5.18\fastutil-8.5.18.jar"
 $cp += Get-ChildItem "$libs\com\mojang\datafixerupper", "$libs\org\apache\commons\commons-lang3" -Recurse -Filter *.jar | Select-Object -ExpandProperty FullName
 

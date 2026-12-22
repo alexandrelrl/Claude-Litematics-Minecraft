@@ -1,5 +1,6 @@
 package claudecraft;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -81,10 +82,11 @@ public final class ClaudeCli {
     }
 
     /**
+     * @param files     shown to Claude before the text
      * @param mcpConfig tool server to start, or null for none
      * @param onTool    receives the name and input of each tool as Claude calls it
      */
-    public String ask(String prompt, String systemPrompt, String executable, String model, String effort, Path mcpConfig,
+    String ask(String prompt, List<Attachment> files, String systemPrompt, String executable, String model, String effort, Path mcpConfig,
                       BiConsumer<String, JsonObject> onTool)
             throws IOException, InterruptedException, Failure {
         Path exe = find(executable);
@@ -102,6 +104,20 @@ public final class ClaudeCli {
         if (effort != null && !effort.isBlank()) cmd.addAll(List.of("--effort", effort));
         if (sessionId != null) cmd.addAll(List.of("--resume", sessionId));
 
+        if (!files.isEmpty()) { // pictures only go through the JSON form of the request
+            cmd.addAll(List.of("--input-format", "stream-json"));
+            JsonArray content = new JsonArray();
+            for (Attachment a : files) content.add(a.block());
+            JsonObject text = new JsonObject(), message = new JsonObject(), event = new JsonObject();
+            text.addProperty("type", "text");
+            text.addProperty("text", prompt);
+            content.add(text);
+            message.addProperty("role", "user");
+            message.add("content", content);
+            event.addProperty("type", "user");
+            event.add("message", message);
+            prompt = event + "\n";
+        }
         return interpret(run(cmd, prompt, onTool, TIMEOUT_MINUTES * 60), true);
     }
 

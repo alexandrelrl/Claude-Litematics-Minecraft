@@ -331,6 +331,24 @@ def deliver(name):
     return "Delivered. As soon as your answer is complete, the mod will show the hologram" + (" in place of the old one, kept in the history." if index(d)["versions"] else ".")
 
 
+def preview(name=None, file=None):
+    if file:
+        world.ask(BRIDGE, "preview", file=file)
+        return "The player sees it in 3D in the chat menu."
+    if not name:
+        raise Problem("Give name or file.")
+    d = folder(name)
+    latest(d)
+    rep = json.loads((d / "report.json").read_text("utf-8"))
+    if rep["errors"]:
+        raise Problem("Preview refused, errors remain:\n" + "\n".join(rep["errors"]))
+    shutil.copy2(d / "plan.litematic", d / "preview.litematic")
+    shutil.copy2(d / "build.py", d / "preview.py")
+    world.ask(BRIDGE, "preview", construction=d.name, name=rep["name"], size=rep["size"], blocks=rep["blocks"], min=rep["min"],
+              **({"dimension": rep["dimension"]} if rep.get("dimension") else {}))
+    return ("The player sees it in 3D in the chat menu, with a button that creates the hologram. If they must approve it first, end your answer here, without deliver.")
+
+
 S = lambda d: {"type": "string", "description": d}
 ZONE = {"type": "array", "items": {"type": "integer"}, "minItems": 6, "maxItems": 6, "description": "x0, y0, z0, x1, y1, z1"}
 FILE = S("path given by the files tool")
@@ -348,6 +366,8 @@ TOOLS = [
     (read_script, "Reads the script of a construction.", {"name": NAME}, ["name"]),
     (view, "Renders images of a construction of the workshop (name), of a litematic of the player (file) or of a world capture (terrain). Views: " + VIEWS + ".",
      {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "views": {"type": "array", "items": {"type": "string"}}, "zone": ZONE}, []),
+    (preview, "Shows the player a 3D view they can turn, in the chat menu: a construction of the workshop (name), with a button to create it, "
+              "or one of their litematics (file). Creates nothing. To look at a build yourself, use view.", {"name": NAME, "file": FILE}, []),
     (compare, "Compares the current version with the last delivered one; zone = where changes were requested.", {"name": NAME, "zone": ZONE}, ["name"]),
     (search_blocks, "Searches the real block identifiers, with their properties. E.g. copper stairs.",
      {"words": S("English words separated by spaces"), "version": S("Minecraft version, 1.21.11 by default")}, ["words"]),

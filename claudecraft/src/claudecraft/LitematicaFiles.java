@@ -54,6 +54,7 @@ final class LitematicaFiles {
                 case "load" -> load(q);
                 case "reload" -> reload(q.get("file").getAsString());
                 case "unload" -> unload(q);
+                case "preview" -> ClaudeCraft.showPreview(q);
                 case "recover" -> recover(q.has("number") ? q.get("number").getAsInt() : 0);
                 default -> throw new WorldBridge.Refused("Unknown operation.");
             };
@@ -284,7 +285,8 @@ final class LitematicaFiles {
         if (answer.isDone()) return true;
         class_310 mc = class_310.method_1551();
         class_437 now = mc.field_1755;
-        if (mc.method_18506() != null || now != null && !(now instanceof class_433) && !(now instanceof class_442)) return false;
+        if (mc.method_18506() != null || now != null && !(now instanceof class_433) && !(now instanceof class_442)
+                && !(now instanceof ChatScreen && ChatScreen.idle())) return false;
         int n = names.size(), shown = n > 8 ? 7 : n;
         StringBuilder text = new StringBuilder();
         for (String name : names.subList(0, shown)) text.append(name.replace("§", "")).append('\n');
@@ -389,13 +391,13 @@ final class LitematicaFiles {
         return from.relativize(file).toString().replace('\\', '/');
     }
 
-    private static String relative(Path file) {
+    static String relative(Path file) {
         Path p = file.toAbsolutePath().normalize();
         return p.startsWith(root()) ? name(root(), p) : p.getFileName().toString();
     }
 
     /** A litematic that exists inside the litematics folder, links included. */
-    private static Path existing(String name) throws IOException {
+    static Path existing(String name) throws IOException {
         for (String n : new String[]{name, name + ".litematic"}) {
             Path p;
             try {
