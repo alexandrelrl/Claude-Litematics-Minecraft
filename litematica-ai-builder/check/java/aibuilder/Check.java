@@ -87,6 +87,16 @@ public final class Check implements ClientModInitializer {
         game(() -> mc.player.connection.sendCommand("claude help"));
         Thread.sleep(700);
         picture("1-chat");
+        if (System.getenv("CHECK_PYTHON") != null) { // downloads 13 MB
+            game(() -> mc.player.connection.sendCommand("claude setup"));
+            Thread.sleep(700);
+            picture("1-setup");
+            PortablePython python = new PortablePython(dir.resolve("python"));
+            python.install(percent -> {});
+            Process started = new ProcessBuilder(python.exe().toString(), "-I", "-c", "import json, ssl, zlib").start();
+            lines.add((started.waitFor() == 0 ? "OK" : "FAILED") + " downloaded Python");
+            failed |= started.exitValue() != 0;
+        }
 
         Path file = dir.resolve("check.litematic");
         List<String> unknown = new ArrayList<>();

@@ -59,6 +59,7 @@ public final class AiBuilder implements ClientModInitializer {
         boolean previewFirst = true;
     }
 
+    private static final String PYTHON_COMMAND = "winget install Python.Python.3.13 --scope user";
     private static final String DEFAULT = "default";
     private static final String AUTO = "auto";
     private static final String MEDIUM = "medium";
@@ -172,11 +173,21 @@ public final class AiBuilder implements ClientModInitializer {
             help();
         } else if (text.equals("setup")) {
             setup();
+        } else if (text.equals("setup python")) {
+            if (busy) error("A request is in progress: wait for its end, or type /claude stop.");
+            else {
+                busy = true;
+                studio.portable.begin();
+                background(AiBuilder::installPython);
+            }
         } else if (text.equals("new")) {
             newConversation();
         } else if (text.equals("stop")) {
             LitematicaFiles.dismiss();
-            if (busy) cli.cancel();
+            if (busy) {
+                cli.cancel();
+                studio.portable.cancel();
+            }
             else info("No request in progress.");
         } else if (text.equals("settings") || text.equals("model") || text.equals("effort") || text.equals("world")) {
             settings();
@@ -361,7 +372,8 @@ public final class AiBuilder implements ClientModInitializer {
             }
             if (!pythonHintShown) {
                 pythonHintShown = true;
-                info("Python was not found: builds in simple mode. For better results, /claude setup");
+                info("Python was not found: builds in simple mode. For better results:");
+                offerPython();
             }
             String reply = ask(prompt, files, instructions, choice, null, (tool, input) -> {});
             Conversation.current().notes.clear();
@@ -917,10 +929,47 @@ public final class AiBuilder implements ClientModInitializer {
         copyable("irm https://claude.ai/install.ps1 | iex");
         info("2. Sign in to your Claude account (paid plan or API account):");
         copyable("& \"$env:USERPROFILE\\.local\\bin\\claude.exe\"");
-        info("3. Install Python, for detailed builds:");
-        copyable("winget install Python.Python.3.13 --scope user");
+        info("3. Install Python, for detailed builds, if you do not have it:");
+        offerPython();
         info("4. Come back to the game and type /claude hello");
         info("Full guide: config/claudecraft/README.md, in the folder of your profile");
+    }
+
+    /** A button where the mod can do it, otherwise the command to copy. */
+    private static void offerPython() {
+        if (!PortablePython.possible()) {
+            copyable(PYTHON_COMMAND);
+            return;
+        }
+        show(gray("  ").append(button("Install Python (" + PortablePython.MEGABYTES + ")", "/claude setup python", false))
+                .append(gray(" from python.org, in the mod's folder only")));
+    }
+
+    private static void installPython() {
+        try {
+            if (studio.python(config.pythonPath) != null) {
+                info("Python is already there: detailed builds are available.");
+                return;
+            }
+            if (!PortablePython.possible()) {
+                info("The mod cannot install Python on this PC. Install Python 3.9 or newer yourself:");
+                copyable(PYTHON_COMMAND);
+                return;
+            }
+            int[] shown = {0};
+            step("Downloading Python from python.org...");
+            studio.portable.install(percent -> {
+                if (percent < shown[0] + 25 || percent >= 100) return;
+                shown[0] = percent - percent % 25;
+                step("Downloading Python: " + shown[0] + "%");
+            });
+            if (studio.python(config.pythonPath) == null) throw new IOException("it does not start on this PC");
+            info("Python is installed: detailed builds are available, no need to restart the game.");
+        } catch (IOException | InterruptedException e) {
+            error("Python was not installed: " + (e instanceof java.net.UnknownHostException ? "no connection to python.org" : e.getMessage())
+                    + ". Try again with /claude setup python, or install it yourself:");
+            copyable(PYTHON_COMMAND);
+        }
     }
 
     private static void copyable(String command) {
