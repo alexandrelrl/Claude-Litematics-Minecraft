@@ -27,11 +27,13 @@ final class Studio {
     record Delivery(String construction, int restored, Versions.Version build, Path file, Path script) {}
 
     private final Path dir;
+    final PortablePython portable;
     private boolean unpacked;
     private Path python;
 
     Studio(Path dir) {
         this.dir = dir.toAbsolutePath();
+        portable = new PortablePython(this.dir.resolve("python"));
     }
 
     /** Folder where the player drops pictures and 3D models. */
@@ -77,7 +79,7 @@ final class Studio {
     }
 
     /** Also asked by the thread that reads the files. */
-    private synchronized Path python(String configured) throws InterruptedException {
+    synchronized Path python(String configured) throws InterruptedException {
         if (python == null || !Files.isRegularFile(python)) python = findPython(configured);
         return python;
     }
@@ -149,13 +151,17 @@ final class Studio {
         }
     }
 
-    static Path findPython(String configured) throws InterruptedException {
-        if (configured != null && !configured.isBlank()) {
-            Path p = Path.of(configured);
-            return works(p) ? p : null;
-        }
+    /** The one of the settings, then the ones of the PC, then the one the mod downloaded. */
+    private Path findPython(String configured) throws InterruptedException {
         boolean windows = File.separatorChar == '\\';
         List<Path> candidates = new ArrayList<>();
+        if (configured != null && !configured.isBlank()) {
+            try {
+                candidates.add(Path.of(configured));
+            } catch (RuntimeException ignored) {
+                // Not a path.
+            }
+        }
         if (windows) {
             for (String root : new String[]{System.getenv("LOCALAPPDATA") + "\\Programs\\Python", System.getenv("ProgramFiles")}) {
                 try (Stream<Path> s = Files.list(Path.of(root))) {
@@ -175,6 +181,7 @@ final class Studio {
                 // Malformed PATH entry.
             }
         }
+        candidates.add(portable.exe());
         for (Path p : candidates) if (works(p)) return p;
         return null;
     }

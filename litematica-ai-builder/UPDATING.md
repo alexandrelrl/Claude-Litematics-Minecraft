@@ -33,7 +33,7 @@ The examples are for an imaginary 26.5.
    | `mixin/*` | the places of the game the mod hooks into |
 
    Names that Mojang only changed go in the replacements of `stonecutter.gradle.kts`.
-4. **Try it in the game**: `gradlew -Pcheck :26.5:checkInGame`. It opens the game with Litematica, creates a world, tries the command, the menu, the 3D preview, the popup and a hologram, then closes it. Results in `run/26.5/check.txt`, pictures in `run/26.5/screenshots`. Look at the pictures: a wrong color or an empty preview does not make an error. With the environment variable `CHECK_FILES=1`, it also opens the window to choose files and waits for you to close it. What it does not try: Claude itself, and real clicks. Its window takes the focus, so do not play at the same time.
+4. **Try it in the game**: `gradlew -Pcheck :26.5:checkInGame`. It opens the game with Litematica, creates a world, tries the command, the menu, the 3D preview, the popup and a hologram, then closes it. Results in `run/26.5/check.txt`, pictures in `run/26.5/screenshots`. Look at the pictures: a wrong color or an empty preview does not make an error. With the environment variable `CHECK_FILES=1`, it also opens the window to choose files and waits for you to close it. With `CHECK_PYTHON=1`, it also downloads the portable Python and starts it. What it does not try: Claude itself, and real clicks. Its window takes the focus, so do not play at the same time.
 5. **Compile everything** with `build.ps1`, then update the table of the main README and the versions in `src/main/resources/ai-builder-guide.md`.
 
 A `java` version is chosen in `build.gradle.kts`: change it only when Minecraft asks for a newer one.

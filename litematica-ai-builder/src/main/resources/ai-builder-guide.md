@@ -10,7 +10,7 @@ Claude answers in the language you write in.
 - Minecraft Java **1.20 to 26.4** with Fabric Loader 0.18 or newer
 - Claude Code, with a paid Claude plan or an API account
 - Litematica and MaLiLib for the same version of Minecraft (optional, but required to see builds as holograms)
-- Python 3.9 or newer (optional, but required for detailed builds)
+- Python 3.9 or newer (optional, but required for detailed builds). The mod can download it for you
 
 Fabric API is not required. The plugin does not have to be installed in Claude.
 
@@ -44,11 +44,15 @@ Follow the instructions to sign in to your Claude account. You only do this once
 
 ### 4. Python
 
-If Python is not already installed, run in PowerShell:
+If Python is not already installed, type `/claude setup` in game and click "Install Python (13 MB)", or type `/claude setup python`. The mod downloads the official portable version from python.org, checks it and puts it in `config/claudecraft/python`. It installs nothing else on your PC: to remove it, delete this folder.
+
+If you prefer to install Python yourself, run in PowerShell:
 
 ```powershell
 winget install Python.Python.3.13 --scope user
 ```
+
+The mod uses the Python of your PC when there is one, and its own otherwise.
 
 Without Python, the mod works in simple mode: Claude describes the build without seeing it.
 
@@ -80,6 +84,7 @@ In the previews, chests, beds, signs, banners and heads are drawn as plain boxes
 | `/claude menu` | open the chat menu |
 | `/claude preview [name]` | see a construction in 3D |
 | `/claude setup` | installation steps, with commands to copy in one click |
+| `/claude setup python` | download Python into the mod's folder, if your PC does not have it |
 | `/claude new` | start a new conversation; the others stay in the chat menu |
 | `/claude stop` | cancel the request in progress |
 | `/claude settings` | choose the model, the effort and the world access in one click |
@@ -181,7 +186,7 @@ In game: `/claude settings`. A change applies from the next request on. Everythi
 | Setting | Role |
 |---|---|
 | `claudePath` | path of `claude.exe`; empty = automatic search |
-| `pythonPath` | path of `python.exe`; empty = automatic search |
+| `pythonPath` | path of `python.exe` to use first; empty = automatic search |
 | `model` | `auto` or empty = chosen for each creation; `default` = your account's; otherwise, the model to always use |
 | `effort` | effort of every request, `medium` at first; `default` = the default one of Claude Code |
 | `worldAccess` | `true` = Claude can see the loaded blocks and your position |
@@ -201,7 +206,7 @@ Do step 3 again.
 Claude makes several attempts: a build can take several minutes, and the chat tells you what it is doing. After 60 minutes, the request is abandoned. `/claude stop` cancels it earlier.
 
 **"Python was not found"**
-Do step 4 again. If Python is installed elsewhere, give its path in `pythonPath`, with `/` instead of `\`.
+Do step 4 again: `/claude setup python` is enough. If Python is installed elsewhere, give its path in `pythonPath`, with `/` instead of `\`.
 
 **"Unknown elements ignored"** (simple mode)
 Claude used a block or a property that does not exist in your version of Minecraft. The rest of the build is generated normally.
