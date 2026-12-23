@@ -44,6 +44,7 @@ Copy-Item "$root\studio" "$classes\studio" -Recurse
 $list = Get-ChildItem "$root\studio" -Recurse -File | ForEach-Object { $_.FullName.Substring("$root\studio\".Length).Replace('\', '/') }
 [IO.File]::WriteAllLines("$classes\studio\index.txt", [string[]]$list)
 
-& "$bin\jar.exe" --create --file "$root\build\claudecraft-1.21.11.jar" -C $classes . -C "$root\resources" .
+$version = (Get-Content "$root\resources\fabric.mod.json" -Raw | ConvertFrom-Json).version
+& "$bin\jar.exe" --create --file "$root\build\claudecraft-$version.jar" -C $classes . -C "$root\resources" .
 if ($LASTEXITCODE -ne 0) { throw 'Creation of the jar failed' }
-"OK: build\claudecraft-1.21.11.jar"
+"OK: build\claudecraft-$version.jar"

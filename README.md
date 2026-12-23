@@ -1,17 +1,26 @@
 # Claude Litematics for Minecraft
 
-Create **litematics** with Claude, from the Minecraft chat. A litematic (`.litematic` file) is a build that the [Litematica](https://github.com/maruohon/litematica) mod shows as a hologram in your world.
+An **AI builder for Minecraft**: a Fabric mod to create **litematics** with Claude, from the in-game chat. A litematic (`.litematic` file, also called a Litematica schematic) is a build that the [Litematica](https://github.com/maruohon/litematica) mod shows as a hologram in your world.
 
 > `/claude create a cyberpunk tower around the cactus farm`
+
+[![Demo: a dragon is asked for in the chat, previewed in 3D, shown as a hologram, then built block by block](docs/media/demo.webp)](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/raw/main/docs/media/demo.mp4)
+
+[Download the full video](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/raw/main/docs/media/demo.mp4) (47 s, 60 fps). The mod makes the holograms; the blocks were placed separately for the video.
+
+| | | | |
+|---|---|---|---|
+| ![Dragon coiled around a ruined castle on a floating island](docs/media/dragon.jpg) | ![Shibuya crossing at night](docs/media/shibuya.jpg) | ![Statue of Liberty at sunset](docs/media/statue-of-liberty.jpg) | ![Giant Christmas tree made from a picture](docs/media/christmas-tree.jpg) |
+| Dragon from one sentence, 520,310 blocks | Shibuya crossing, 248,514 blocks | Statue of Liberty, 67,648 blocks | Christmas tree from a picture, 197,161 blocks |
 
 This repository contains two projects, each usable without the other:
 
 | Folder | What | Where it is used |
 |---|---|---|
-| [`claudecraft`](claudecraft) | **ClaudeCraft 1.21.11**, a client-side Fabric mod for Minecraft Java 1.21.11 | in game, with `/claude` or the chat menu |
+| [`claudecraft`](claudecraft) | **ClaudeCraft 1.8.0**, a client-side Fabric mod for Minecraft Java 1.21.11 | in game, with `/claude` or the chat menu |
 | [`litematica-studio`](litematica-studio) | **Litematica Studio 1.4.1**, a Claude plugin with the building engine | in the Claude app |
 
-The version number of the mod is the Minecraft version it is made for.
+The mod has its own version number. This one is made for Minecraft 1.21.11.
 
 ## What it does
 
@@ -19,6 +28,7 @@ The version number of the mod is the Minecraft version it is made for.
 - **Chat menu** (J key, can be changed): long messages, pictures and 3D models to reproduce, and a 3D preview you can turn before anything is created.
 - **Farms, circuits and duplications**: Claude works out the mechanism, tries the machine in a private test server if you allow it, measures its rate and improves it, as far as the game allows.
 - **Dashboard**: in the menu, the step, the time and the best rate, with the machine turning in 3D.
+- **Several conversations**: one tab each in the menu, to create, reopen and delete them. They are kept when the game closes.
 - **Adapted to the place**: it looks for the spot you mention among the loaded blocks and builds around it.
 - **Versions**: a change replaces the old hologram, and you can go back.
 - **Litematic management**: load, move, unload, delete. Each deletion asks for your confirmation in a popup and goes through a trash.
@@ -31,8 +41,8 @@ Claude answers in the language you write in.
 
 You need Windows, Fabric Loader, Claude Code signed in to your account, and Python 3.9 or newer. Litematica and MaLiLib are used to see the holograms.
 
-1. Download `claudecraft-1.21.11.jar` from the [latest release](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/releases/latest), or compile it (see below).
-2. Put `claudecraft-1.21.11.jar` in the `mods` folder of your profile, in place of any older version.
+1. Download `claudecraft-1.8.0.jar` from the [latest release](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/releases/latest), or compile it (see below).
+2. Put `claudecraft-1.8.0.jar` in the `mods` folder of your profile, in place of any older version.
 3. In game, type `/claude setup`, then `/claude hello`.
 
 The [full guide](claudecraft/resources/claudecraft-guide.md) covers the steps, the commands, the settings and privacy.

@@ -18,9 +18,9 @@ Fabric API is not required. The plugin does not have to be installed in Claude.
 
 ### 1. The mod
 
-Put `claudecraft-1.21.11.jar` in the `mods` folder of your profile, with Litematica and MaLiLib. Remove the old version if there is one: your constructions and their history are kept.
+Put `claudecraft-1.8.0.jar` in the `mods` folder of your profile, with Litematica and MaLiLib. Remove the old version if there is one: your constructions and their history are kept.
 
-The version number of the mod is the Minecraft version it is made for.
+The mod has its own version number. This one is made for Minecraft 1.21.11.
 
 ### 2. Claude Code
 
@@ -63,6 +63,7 @@ Press **J** in game, or type `/claude menu`. It is the same conversation as with
 - **Long messages**: no length limit. Enter sends, Shift+Enter starts a new line. A message being written is kept when you close the menu.
 - **Pictures and 3D models**: click "Add files..." or drop them on the window, up to 8 per message. Pictures: PNG, JPG, GIF, BMP. 3D models: OBJ, STL, GLB, glTF (they need Python). Claude looks at them, analyzes them and can reproduce them in blocks. Without a text, the message asks to reproduce them.
 - **3D previews**: Claude shows its build in 3D, with the textures of the game. Drag to turn it, click it to enlarge it. In large: right-drag to move, wheel to zoom.
+- **Conversations**: each one has its tab on the left. "+ New conversation" starts one, a click on a tab goes back to it, and its "x", clicked twice, deletes it for good. In a small window, the "Chats" button shows this list over the messages. You can leave a conversation while Claude is working in it, for a new one or an old one: Claude goes on, its answer is waiting in its tab, marked "new". It answers one request at a time, and the conversation where it works can only be deleted once it has finished, or after "Stop". They are kept when you close the game, without their pictures and 3D previews. Deleting one also deletes what Claude Code kept of it on your PC, but not your constructions.
 - **Preview first**: when it is on, Claude shows each build and creates nothing until you click "Create the hologram" or approve it in words. When it is off, the hologram appears straight away, as with `/claude`.
 
 To change the key: Options, Controls, Key Binds, "Claude chat menu" in the Miscellaneous category.
@@ -78,7 +79,7 @@ In the previews, chests, beds, signs, banners and heads are drawn as plain boxes
 | `/claude menu` | open the chat menu |
 | `/claude preview [name]` | see a construction in 3D |
 | `/claude setup` | installation steps, with commands to copy in one click |
-| `/claude new` | forget the conversation and start over |
+| `/claude new` | start a new conversation; the others stay in the chat menu |
 | `/claude stop` | cancel the request in progress |
 | `/claude settings` | choose the model, the effort and the world access in one click |
 | `/claude model <name>` | change the model: `auto`, `fable`, `opus`, `sonnet`, `haiku`, `default` or a full name. Depending on your plan, `fable` may require usage credits |
@@ -208,7 +209,7 @@ The mod is not loaded. Check that it is in the `mods` folder of the right profil
 
 ## Privacy and usage
 
-- Claude receives the text you write after `/claude` or in the menu, and the files you add to it, not the rest of the chat. The mod keeps a copy of these files in `config/claudecraft/images`; delete them whenever you want. If world access is on, it also receives your position, the block you are aiming at and, when it needs them, the blocks of the place concerned. Not the content of chests, nor signs, nor other players. `/claude world no` turns all of this off. Other players see neither your requests nor the answers.
+- Claude receives the text you write after `/claude` or in the menu, and the files you add to it, not the rest of the chat. The mod keeps a copy of these files in `config/claudecraft/images`; delete them whenever you want. The text of your conversations is saved in `config/claudecraft/conversations`, and Claude Code keeps its own copy in `.claude/projects`, in your user folder: deleting a conversation from the menu removes both. If world access is on, it also receives your position, the block you are aiming at and, when it needs them, the blocks of the place concerned. Not the content of chests, nor signs, nor other players. `/claude world no` turns all of this off. Other players see neither your requests nor the answers.
 - From the game, Claude only has the mod's building tools. It can read, load, unload and delete your litematics (with a trash), read the files of `config/claudecraft/images`, and write to `config/claudecraft/workshop`. It has no terminal and no access to your other files. It can also search and read pages on the Internet.
 - To read the world and manage your litematics, the mod opens an access reserved for your PC and protected by a token (`config/claudecraft/bridge.json`). It cannot be used to change the world and disappears when the game closes.
 - To build, Claude writes small Python scripts that the mod runs on your PC. They are checked before running and have no access to the Internet, to other programs or to other folders. This protection is serious, but it is not complete isolation.
