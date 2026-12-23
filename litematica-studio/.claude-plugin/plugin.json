@@ -1,7 +1,7 @@
 {
   "name": "litematica-studio",
   "displayName": "Litematica Studio",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Generates beautiful Minecraft builds in the .litematic format: checked requirements, blocks validated for the version, rendered images to correct before delivering, pixel art, 3D models, building in your open world and version history.",
   "author": { "name": "alexandrelrl", "url": "https://github.com/alexandrelrl" },
   "homepage": "https://github.com/alexandrelrl/Claude-Litematics-Minecraft",

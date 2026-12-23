@@ -36,13 +36,21 @@ def _by_hand(block, st, props):
     return isinstance(block, State) and "hanging" not in keys and st is not state(st.name) and st.props.get("shape") not in ("north_south", "east_west")       # module or file already connected
 
 
+def _gaze(e):
+    """Yaw and pitch of an entity, 0 and 0 when it has none."""
+    r = e.get("Rotation") or ()
+    return (float(r[0]), float(r[1])) if len(r) == 2 else (0.0, 0.0)
+
+
+def _rotation(yaw, pitch):
+    return nbt.List([nbt.Float(yaw), nbt.Float(pitch)], 5)
+
+
 def _turned(e, k, axis):
     """Turns the gaze of an entity like the module that carries it."""
-    r = e.get("Rotation")
-    if r:
-        yaw = float(r[0])
-        yaw = -yaw if axis == "x" else 180 - yaw if axis == "z" else yaw
-        e["Rotation"] = nbt.List([nbt.Float((yaw + 90 * k) % 360), nbt.Float(r[1])], 5)
+    yaw, pitch = _gaze(e)
+    yaw = -yaw if axis == "x" else 180 - yaw if axis == "z" else yaw
+    e["Rotation"] = _rotation((yaw + 90 * k) % 360, pitch)
     return e
 
 
@@ -481,6 +489,7 @@ class Build:
         for e in s.entities:
             e = dict(e)
             e["Pos"] = nbt.List([nbt.Double(a - b) for a, b in zip(e["Pos"], lo)], 6)
+            e["Rotation"] = _rotation(*_gaze(e))     # Litematica crashes the world when it pastes an entity without it
             ents.append(e)
         now = nbt.Long(int(time.time() * 1000))
         meta = {"Name": s.name, "Author": s.author, "Description": s.description, "RegionCount": nbt.Int(1), "TotalBlocks": nbt.Int(n),
