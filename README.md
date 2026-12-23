@@ -4,9 +4,9 @@ An **AI builder for Minecraft**: a Fabric mod to create **litematics** with Clau
 
 > `/claude create a cyberpunk tower around the cactus farm`
 
-[![Demo: a dragon is asked for in the chat, previewed in 3D, shown as a hologram, then built block by block](docs/media/demo.webp)](docs/media/demo.mp4)
+[![Demo: a dragon is asked for in the chat, previewed in 3D, shown as a hologram, then built block by block](docs/media/demo.webp)](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/raw/main/docs/media/demo.mp4)
 
-Click the demo for the full video. The mod makes the holograms; the blocks were placed separately for the video.
+[Download the full video](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/raw/main/docs/media/demo.mp4) (47 s, 60 fps). The mod makes the holograms; the blocks were placed separately for the video.
 
 | | | | |
 |---|---|---|---|
