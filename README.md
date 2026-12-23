@@ -4,6 +4,13 @@ An **AI builder for Minecraft**: a Fabric mod to create **litematics** with Clau
 
 > `/claude create a cyberpunk tower around the cactus farm`
 
+[![Demo: a cottage is asked for in the chat, previewed in 3D, then shown as a hologram in the world](docs/media/demo.webp)](docs/media/demo.mp4)
+
+| | | | |
+|---|---|---|---|
+| ![Medieval cottage with a stone chimney](docs/media/cottage.jpg) | ![Giant Christmas tree made from a picture](docs/media/christmas-tree.jpg) | ![Neon cyberpunk tower](docs/media/neon-tower.jpg) | ![Statue of Liberty](docs/media/statue-of-liberty.jpg) |
+| Cottage, 1,437 blocks | Christmas tree from a picture, 197,161 blocks | Neon tower, 65,115 blocks | Statue of Liberty, 67,648 blocks |
+
 This repository contains two projects, each usable without the other:
 
 | Folder | What | Where it is used |
