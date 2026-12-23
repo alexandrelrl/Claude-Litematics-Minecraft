@@ -21,8 +21,8 @@ This repository contains two projects, each usable without the other:
 
 | Folder | What | Where it is used |
 |---|---|---|
-| [`claudecraft`](claudecraft) | **ClaudeCraft 1.9.0**, a client-side Fabric mod for Minecraft Java 1.21.11 | in game, with `/claude` or the chat menu |
-| [`litematica-studio`](litematica-studio) | **Litematica Studio 1.5.0**, a Claude plugin with the building engine | in the Claude app |
+| [`litematica-ai-builder`](litematica-ai-builder) | **Litematica AI Builder 1.9.1**, a client-side Fabric mod for Minecraft Java 1.21.11 | in game, with `/claude` or the chat menu |
+| [`litematica-studio`](litematica-studio) | **Litematica Studio 1.5.1**, a Claude plugin with the building engine | in the Claude app |
 
 The mod has its own version number. This one is made for Minecraft 1.21.11.
 
@@ -45,11 +45,11 @@ Claude answers in the language you write in.
 
 You need Fabric Loader 0.18 or newer, Claude Code signed in to your account, and Python 3.9 or newer for detailed builds and 3D models. Litematica and MaLiLib are used to see the holograms.
 
-1. Download `claudecraft-1.9.0.jar` from the [latest release](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/releases/latest), or compile it (see below).
-2. Put `claudecraft-1.9.0.jar` in the `mods` folder of your profile, in place of any older version.
+1. Download `litematica-ai-builder-1.9.1.jar` from the [latest release](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/releases/latest), or compile it (see below).
+2. Put `litematica-ai-builder-1.9.1.jar` in the `mods` folder of your profile, in place of any older version.
 3. In game, type `/claude setup`, then `/claude hello`.
 
-The [full guide](claudecraft/resources/claudecraft-guide.md) covers the steps, the commands, the settings and privacy.
+The [full guide](litematica-ai-builder/resources/ai-builder-guide.md) covers the steps, the commands, the settings and privacy.
 
 ## Installing the plugin
 
@@ -69,10 +69,10 @@ See also [its presentation](litematica-studio/README.md).
 The script does not use Gradle. It relies on the Java of the official launcher and on the files of a Modrinth profile named `Litematica`, in 1.21.11 with Litematica and MaLiLib, started at least once. For another profile, change the paths at the top of the script.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File claudecraft\build.ps1
+powershell -ExecutionPolicy Bypass -File litematica-ai-builder\build.ps1
 ```
 
-The result is in `claudecraft\build`. The shared engine is edited in `litematica-studio`: the script copies it into the mod at each compilation.
+The result is in `litematica-ai-builder\build`. The shared engine is edited in `litematica-studio`: the script copies it into the mod at each compilation.
 
 ## License
 

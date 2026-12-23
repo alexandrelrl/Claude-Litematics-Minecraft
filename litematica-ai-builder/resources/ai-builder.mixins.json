@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "aibuilder.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ChatMixin", "CommandMixin", "HudMixin", "KeyMixin", "SpriteAccessor", "TickMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

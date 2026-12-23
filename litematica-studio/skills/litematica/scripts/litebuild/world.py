@@ -1,4 +1,4 @@
-"""Access to the open Minecraft world, through the local bridge of the ClaudeCraft mod.
+"""Access to the open Minecraft world, through the local bridge of the Litematica AI Builder mod.
 
 The mod listens on 127.0.0.1 and writes its port and a token to config/claudecraft/bridge.json. Only the chunks
 loaded by the game are visible. A capture is a JSON file, read later without the game, in absolute coordinates."""
@@ -35,7 +35,7 @@ def ask(bridge, op, **args):
                 line = f.readline()
         r = json.loads(line)
     except (OSError, ValueError, KeyError):
-        raise WorldError("World unreachable: Minecraft must be open, with an up-to-date ClaudeCraft mod.") from None
+        raise WorldError("World unreachable: Minecraft must be open, with an up-to-date Litematica AI Builder mod.") from None
     if "error" in r:
         raise WorldError(r["error"])
     return r

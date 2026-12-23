@@ -193,7 +193,7 @@ class Sandbox(unittest.TestCase):
             (d / "s.py").write_text(code, "utf-8")
             work = d / "studio"
             work.mkdir()
-            (work / "runner.py").write_bytes((ROOT / "claudecraft/studio/runner.py").read_bytes())
+            (work / "runner.py").write_bytes((ROOT / "litematica-ai-builder/studio/runner.py").read_bytes())
             shutil.copytree(SKILL / "scripts", work / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
             r = subprocess.run([sys.executable, "-I", "-B", str(work / "runner.py"), str(d / "s.py"), str(d / "p.litematic"), str(d), str(d), str(d)],
                                capture_output=True, text=True, encoding="utf-8")

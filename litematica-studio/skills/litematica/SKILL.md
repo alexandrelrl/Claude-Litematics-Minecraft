@@ -24,7 +24,7 @@ List **every** requirement of the request: dimensions, style, elements mentioned
 - If a photo or a drawing is provided, note its proportions (width/height, number of bays, roof pitch) before coding.
 
 ### 1b. Building in the player's world
-If the request mentions an existing place ("around my cactus farm") and Python runs on the player's PC, with Minecraft open and the ClaudeCraft mod installed:
+If the request mentions an existing place ("around my cactus farm") and Python runs on the player's PC, with Minecraft open and the Litematica AI Builder mod installed:
 
 1. `lb.py world where`: position, dimension, targeted block. `lb.py world find cactus hopper`: groups of blocks with coordinates. Between several groups, prefer the densest one, surrounded by blocks placed by a player.
 2. `lb.py world capture farm.json X0 Y0 Z0 X1 Y1 Z1`: copies the zone and shows it. Plan a margin of 15 to 25 blocks, ten below the ground, and the height of the future building (1.2 million blocks at most).
@@ -80,13 +80,13 @@ Name the two or three most visible flaws, fix them, run again. Plan at least two
 ### 5. Deliver
 No `ERROR` line may remain. A `warning` is fixed or accepted, and mentioned. Then go through the original request point by point.
 
-- On the user's PC: `lb.py dirs` finds their `schematics` folders and `lb.py install file.litematic` installs it there. Keep the same name from one version to the next: the old file goes to the history, outside Litematica's list. With the game open and ClaudeCraft: the hologram being shown is refreshed automatically. Otherwise, tell the player to unload the old one (M key, "Loaded Schematics") and then load the file again. Do it if the user asked for it, otherwise suggest it.
+- On the user's PC: `lb.py dirs` finds their `schematics` folders and `lb.py install file.litematic` installs it there. Keep the same name from one version to the next: the old file goes to the history, outside Litematica's list. With the game open and Litematica AI Builder: the hologram being shown is refreshed automatically. Otherwise, tell the player to unload the old one (M key, "Loaded Schematics") and then load the file again. Do it if the user asked for it, otherwise suggest it.
 - In the chat: give the `.litematic`, the image and the list of materials as downloads.
 - Show the image. Give the size, version and number of blocks. Remind them how to load it: M key, then "Load Schematics".
 - Do not claim to have tested in game: the engine checks the file, the blocks and their connections, not how they behave in a world.
 
 ## Managing the player's files and holograms
-Game open with ClaudeCraft: `lb.py holo list` shows what is loaded and where, `holo load inn.litematic [--at X Y Z] [--rotate 90]` shows or moves, `holo unload inn.litematic` (or `--all`) removes the hologram and keeps the file, `holo delete inn.litematic` deletes the file and its hologram (the player must click Yes in a popup in game: tell them, put everything in a single command, and do not insist if they refuse), `holo recover` undoes it.
+Game open with Litematica AI Builder: `lb.py holo list` shows what is loaded and where, `holo load inn.litematic [--at X Y Z] [--rotate 90]` shows or moves, `holo unload inn.litematic` (or `--all`) removes the hologram and keeps the file, `holo delete inn.litematic` deletes the file and its hologram (the player must click Yes in a popup in game: tell them, put everything in a single command, and do not insist if they refuse), `holo recover` undoes it.
 
 Only delete the files the player points out; if several could match, ask. Go through `holo delete`, which has a trash, rather than erasing the file directly. Game closed: deleting a file remains possible on explicit request, but it is permanent, so confirm it first.
 
@@ -111,5 +111,5 @@ File without a script (made by the user or downloaded): `b = Build.load("x.litem
 - **Crossing roofs** (dormer, turret, wing): the second one replaces blocks of the first and can pierce it. The audit does not see it: look for spots of sky in the roof on the image, and put the blocks of the first roof back at the joints (see the dormer of `medieval_house.py`).
 - **Preview**: if an image that does not come from the plugin is already named `x.png`, the preview is named `x_preview.png`. Read the "Files:" line to open the right one.
 - **States by hand**: no need to compute the shape of a corner stair, a pane or a wall, `save()` takes care of it.
-- **Redstone and farms**: read `references/method.md` (understand, search, try, find a failure, optimize) then `references/redstone.md` (facts) before starting, and look up `references/catalog.md` for a farm you do not know. The `trial` tool it mentions exists only in ClaudeCraft. `save()` checks connections, range, filters, supports and `b.expect` scenarios, without simulating anything over time. Warn that the mechanism has to be tried in game.
+- **Redstone and farms**: read `references/method.md` (understand, search, try, find a failure, optimize) then `references/redstone.md` (facts) before starting, and look up `references/catalog.md` for a farm you do not know. The `trial` tool it mentions exists only in Litematica AI Builder. `save()` checks connections, range, filters, supports and `b.expect` scenarios, without simulating anything over time. Warn that the mechanism has to be tried in game.
 - **Very large volumes**: 1 million blocks takes about 10 s. Beyond 2 million, hollow out the interiors.
