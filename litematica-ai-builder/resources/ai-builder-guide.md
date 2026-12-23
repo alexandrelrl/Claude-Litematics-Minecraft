@@ -119,7 +119,7 @@ Examples:
 
 ## Dashboard
 
-While Claude works on a build, the menu (J) shows a dashboard beside the conversation: the progress, the current step, the time, the model turning in 3D, its size, the best rate measured, the number of trials, versions and web pages, and the share of your Claude plan already used over 5 hours.
+While Claude works on a build, the menu (J) shows a dashboard beside the conversation: the progress, the current step, the time, the model turning in 3D, its size, the best rate measured, the number of trials, versions and web pages, and the share of your Claude plan already used over 5 hours and over the week.
 
 - The "Dashboard" button of the menu hides or shows it, even before the first build. In a narrow window, the progress stays in the title bar only.
 - `/claude popup detailed`, `compact` or `bar` also shows the progress over the game, outside the menu. With the game's chat open, the minus and plus buttons reduce and open it.

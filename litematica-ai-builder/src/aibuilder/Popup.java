@@ -79,7 +79,7 @@ public final class Popup {
     }
 
     private static int rows(Progress.Sheet s) {
-        return (Progress.machine() ? 2 : 0) + (s.size() != null ? 1 : 0) + 3 + (Progress.plan() >= 0 ? 1 : 0);
+        return (Progress.machine() ? 2 : 0) + (s.size() != null ? 1 : 0) + 3 + (Progress.plan() >= 0 ? 1 : 0) + (Progress.week() >= 0 ? 1 : 0);
     }
 
     private static void frame(class_332 g, int x, int y, int w, int h) {
@@ -143,7 +143,11 @@ public final class Popup {
         }
         row(g, font, left, right, line, "Model", Progress.model(), WHITE);
         line += LINE;
-        if (Progress.plan() >= 0) row(g, font, left, right, line, "Plan used (5 h)", Progress.plan() + "%", WHITE);
+        if (Progress.plan() >= 0) {
+            row(g, font, left, right, line, "Plan used (5 h)", Progress.plan() + "%", WHITE);
+            line += LINE;
+        }
+        if (Progress.week() >= 0) row(g, font, left, right, line, "Plan used (week)", Progress.week() + "%", WHITE);
     }
 
     private static void row(class_332 g, class_327 font, int left, int right, int y, String name, String value, int color) {
