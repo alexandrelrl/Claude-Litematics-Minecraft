@@ -71,7 +71,7 @@ The end of the name gives the version of Minecraft.
 | 1.20.2 | `litematica-ai-builder-1.10.0+mc1.20.2.jar` |
 | 1.20, 1.20.1 | `litematica-ai-builder-1.10.0+mc1.20.1.jar` |
 
-Versions before 1.20 are not supported. Machines are always tried on a 1.21.11 server, whatever version you play: Claude tells you when yours may behave differently.
+Versions before 1.20 are not supported.
 
 ## Installing the plugin
 
