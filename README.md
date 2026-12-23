@@ -1,6 +1,10 @@
 # Claude Litematics for Minecraft
 
-An **AI builder for Minecraft**: a Fabric mod to create **litematics** with Claude, from the in-game chat. A litematic (`.litematic` file, also called a Litematica schematic) is a build that the [Litematica](https://github.com/maruohon/litematica) mod shows as a hologram in your world.
+An **AI schematic generator for Minecraft**: describe a build in the in-game chat, and Claude turns it into a **litematic** that the [Litematica](https://github.com/maruohon/litematica) mod shows as a hologram in your world. It goes from text to litematic, and also from a picture or a 3D model (OBJ, STL, GLB) to litematic. A litematic (`.litematic` file) is also called a Litematica schematic.
+
+**[Download the mod](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/releases/latest)** · [Install it](#installing-the-mod) · [Use the plugin without the mod](#installing-the-plugin)
+
+**You need**: Windows 10 or 11, Minecraft Java 1.21.11 with Fabric, and Claude Code with a paid Claude plan or an API account. Free and open source (MIT).
 
 > `/claude create a cyberpunk tower around the cactus farm`
 
@@ -37,7 +41,7 @@ Claude answers in the language you write in.
 
 ## Installing the mod
 
-You need Windows, Fabric Loader, Claude Code signed in to your account, and Python 3.9 or newer. Litematica and MaLiLib are used to see the holograms.
+You need Fabric Loader 0.18 or newer, Claude Code signed in to your account, and Python 3.9 or newer for detailed builds and 3D models. Litematica and MaLiLib are used to see the holograms.
 
 1. Download `claudecraft-1.8.0.jar` from the [latest release](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/releases/latest), or compile it (see below).
 2. Put `claudecraft-1.8.0.jar` in the `mods` folder of your profile, in place of any older version.
@@ -47,11 +51,14 @@ The [full guide](claudecraft/resources/claudecraft-guide.md) covers the steps, t
 
 ## Installing the plugin
 
-With Claude Code, from this repository:
+The plugin creates `.litematic` files without the mod and without opening the game. It needs Python 3.9 or newer. In Claude Code, type these two commands:
 
-```powershell
-& "$env:USERPROFILE\.local\bin\claude.exe" --plugin-dir .\litematica-studio
 ```
+/plugin marketplace add alexandrelrl/Claude-Litematics-Minecraft
+/plugin install litematica-studio@claude-litematics
+```
+
+Then ask for a build, for example "Make me a medieval inn, 21 by 15, with a stable, for 1.21.11".
 
 See also [its presentation](litematica-studio/README.md).
 

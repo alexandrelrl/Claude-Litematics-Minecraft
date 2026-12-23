@@ -3,5 +3,8 @@
   "displayName": "Litematica Studio",
   "version": "1.4.1",
   "description": "Generates beautiful Minecraft builds in the .litematic format: checked requirements, blocks validated for the version, rendered images to correct before delivering, pixel art, 3D models, building in your open world and version history.",
-  "keywords": ["minecraft", "litematica", "litematic", "voxel", "pixel-art"]
+  "author": { "name": "alexandrelrl", "url": "https://github.com/alexandrelrl" },
+  "homepage": "https://github.com/alexandrelrl/Claude-Litematics-Minecraft",
+  "license": "MIT",
+  "keywords": ["schematic", "minecraft", "litematica", "litematic", "voxel", "pixel-art"]
 }

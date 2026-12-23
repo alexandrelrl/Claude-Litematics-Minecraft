@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "claude-litematics",
+  "description": "Minecraft builds as Litematica schematics (.litematic), made with Claude.",
+  "owner": { "name": "alexandrelrl", "url": "https://github.com/alexandrelrl" },
+  "plugins": [
+    {
+      "name": "litematica-studio",
+      "source": "./litematica-studio",
+      "description": "AI schematic generator for Minecraft: text, picture or 3D model to .litematic, with every block checked and rendered images to correct before delivering.",
+      "category": "design",
+      "tags": ["minecraft", "litematica", "litematic", "schematic", "voxel", "pixel-art"]
+    }
+  ]
+}
