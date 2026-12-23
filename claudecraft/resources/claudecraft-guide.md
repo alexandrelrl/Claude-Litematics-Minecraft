@@ -18,7 +18,7 @@ Fabric API is not required. The plugin does not have to be installed in Claude.
 
 ### 1. The mod
 
-Put `claudecraft-1.7.0.jar` in the `mods` folder of your profile, with Litematica and MaLiLib. Remove the old version if there is one: your constructions and their history are kept.
+Put `claudecraft-1.8.0.jar` in the `mods` folder of your profile, with Litematica and MaLiLib. Remove the old version if there is one: your constructions and their history are kept.
 
 The mod has its own version number. This one is made for Minecraft 1.21.11.
 

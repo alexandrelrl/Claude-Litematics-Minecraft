@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "claudecraft",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "name": "ClaudeCraft",
   "description": "Talk to Claude with /claude and generate litematics adapted to your world, with the Litematica Studio engine built in.",
   "environment": "client",
