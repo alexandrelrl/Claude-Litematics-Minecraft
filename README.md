@@ -17,6 +17,7 @@ The mod has its own version number. This one is made for Minecraft 1.21.11.
 
 - **Builds as holograms**: Claude writes the build, looks at images of the result and corrects it before delivering. It does not place or break any block.
 - **Chat menu** (J key, can be changed): long messages, pictures and 3D models to reproduce, and a 3D preview you can turn before anything is created.
+- **Several conversations**: one tab each in the menu, to create, reopen and delete them. They are kept when the game closes.
 - **Adapted to the place**: it looks for the spot you mention among the loaded blocks and builds around it.
 - **Versions**: a change replaces the old hologram, and you can go back.
 - **Litematic management**: load, move, unload, delete. Each deletion asks for your confirmation in a popup and goes through a trash.

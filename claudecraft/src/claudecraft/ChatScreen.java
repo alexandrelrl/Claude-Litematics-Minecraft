@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
 
 /** The chat with Claude in a window: same conversation as /claude, without its length limit, with pictures and 3D previews. */
 final class ChatScreen extends class_437 {
-    private static final int LINE = 10, INPUT = 52, THUMB = 26;
+    private static final int LINE = 10, INPUT = 52, THUMB = 26, ROW = 18, SIDE = 116;
     private static final int[] BAR = {0xFF6EA8FE, 0xFFD97757, 0xFF5A606C, 0xFFE5484D};
     private static final int[] COLOR = {0xFFFFFFFF, 0xFFFFFFFF, 0xFFA3A9B5, 0xFFFF8A8A};
 
@@ -64,7 +64,7 @@ final class ChatScreen extends class_437 {
     }
 
     private class_7529 input;
-    private class_4185 send, stop, fresh, first;
+    private class_4185 send, stop, first;
     private int left, right, top, bottom;
     private List<Block> blocks = List.of();
     /** Height of the 3D cards: they must fit whole in a small window. */
@@ -72,6 +72,12 @@ final class ChatScreen extends class_437 {
     private int content, laidOut = -1;
     /** Distance from the end of the conversation, so that new messages stay in view. */
     private double scroll;
+    /** The tabs of the conversations have their own column; in a small window, the "Chats" button shows it over the messages. */
+    private boolean tabs;
+    private boolean listing;
+    private double listScroll;
+    /** Its deletion waits for a second click. */
+    private Conversation doomed;
     private final List<Area> areas = new ArrayList<>();
     private Picture held;
     private boolean moved;
@@ -89,8 +95,10 @@ final class ChatScreen extends class_437 {
 
     @Override
     protected void method_25426() { // init
-        int w = Math.min(field_22789 - 12, 560);
-        left = (field_22789 - w) / 2;
+        tabs = field_22789 >= 420;
+        if (tabs) listing = false;
+        int side = tabs ? SIDE + 4 : 0, w = Math.min(field_22789 - 12 - side, 560);
+        left = (field_22789 - w - side) / 2 + side;
         right = left + w;
         top = 26;
         int row = field_22790 - 24;
@@ -112,8 +120,19 @@ final class ChatScreen extends class_437 {
 
         int x = right - 20;
         button("x", x, 3, 20, "Close", this::method_25419);
-        fresh = button("New", x -= 40, 3, 37, "Forget the conversation", () -> ClaudeCraft.onCommand("claude new"));
-        button("Settings", x -= 57, 3, 54, "Model, effort and world access", () -> ClaudeCraft.onCommand("claude settings"));
+        button(tabs ? "+ New conversation" : "New", tabs ? left - side : (x -= 40), 3, tabs ? SIDE : 37, "Leave this conversation and start a new one. The others stay in the list, and Claude finishes what it is doing", () -> {
+            ClaudeCraft.newConversation();
+            messages();
+            listScroll = 0; // its tab is the first one
+        });
+        if (!tabs) button("Chats", x -= 40, 3, 37, "Your conversations: open or delete one", () -> {
+            listing = !listing;
+            doomed = null;
+        });
+        button("Settings", x -= 57, 3, 54, "Model, effort and world access", () -> {
+            messages();
+            ClaudeCraft.onCommand("claude settings");
+        });
         stop = button("Stop", x - 40, 3, 37, "Cancel the request in progress", () -> ClaudeCraft.onCommand("claude stop"));
         laidOut = -1;
     }
@@ -125,6 +144,13 @@ final class ChatScreen extends class_437 {
         }).method_46434(x, y, w, 20);
         if (tip != null) b.method_46436(class_7919.method_47407(class_2561.method_43470(tip)));
         return method_37063(b.method_46431());
+    }
+
+    /** Back to the end of the current conversation. */
+    private void messages() {
+        listing = false;
+        doomed = null;
+        scroll = 0;
     }
 
     private void label() {
@@ -148,7 +174,8 @@ final class ChatScreen extends class_437 {
         clear();
         input.method_44400("");
         draft = "";
-        scroll = 0;
+        messages();
+        listScroll = 0;
     }
 
     private static void clear() {
@@ -174,13 +201,18 @@ final class ChatScreen extends class_437 {
                     class_310.method_1551().execute(() -> attach(l));
                 }
             } catch (RuntimeException e) {
-                ClaudeCraft.error("The file window could not be opened (" + e.getMessage() + "). Drop the files on the menu instead.");
+                fail("The file window could not be opened (" + e.getMessage() + "). Drop the files on the menu instead.");
             } finally {
                 choosing = false;
             }
         }, "ClaudeCraft file window");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** On the game's thread, so that it is said in the conversation shown. */
+    private static void fail(String text) {
+        class_310.method_1551().execute(() -> ClaudeCraft.error(text));
     }
 
     static void attach(List<Path> files) {
@@ -198,7 +230,7 @@ final class ChatScreen extends class_437 {
                     p.attachment = a;
                 } catch (Exception | OutOfMemoryError e) {
                     FILES.remove(p);
-                    ClaudeCraft.error(p.name + ": " + (e.getMessage() == null ? e.toString() : e.getMessage()));
+                    fail(p.name + ": " + (e.getMessage() == null ? e.toString() : e.getMessage()));
                 }
             });
         }
@@ -235,12 +267,11 @@ final class ChatScreen extends class_437 {
     public void method_25394(class_332 g, int mouseX, int mouseY, float delta) { // render
         boolean busy = ClaudeCraft.busy();
         stop.field_22764 = busy;
-        fresh.field_22763 = !busy;
         List<Pending> files = List.copyOf(FILES);
         send.field_22763 = !busy && files.stream().allMatch(p -> p.attachment != null) && (!draft.isBlank() || !files.isEmpty());
 
         g.method_25303(field_22793, "Claude", left, 9, 0xFFD97757);
-        if (busy) g.method_25303(field_22793, "working" + ".".repeat(1 + (int) (System.currentTimeMillis() / 400 % 3)), left + 42, 9, 0xFFA3A9B5);
+        if (busy) g.method_25303(field_22793, (Conversation.working() == Conversation.shown() ? "working" : "other chat") + ".".repeat(1 + (int) (System.currentTimeMillis() / 400 % 3)), left + 42, 9, 0xFFA3A9B5);
 
         bottom = field_22790 - 24 - INPUT - 7 - (files.isEmpty() ? 0 : THUMB + 4);
         g.method_25294(left, top, right, bottom, 0xB0101217);
@@ -275,11 +306,28 @@ final class ChatScreen extends class_437 {
                 for (int i = 0; i < b.lines.size(); i++) g.method_35720(field_22793, b.lines.get(i), left + 9, y + 1 + i * LINE, COLOR[e.kind().ordinal()]);
             }
         }
+        if (listing) {
+            areas.clear(); // the messages behind do not answer
+            int to = left + Math.min(170, right - left - 40);
+            g.method_25294(left, top, right, bottom, 0x90000000);
+            g.method_25294(left, top, to, bottom, 0xFF16191F);
+            conversations(g, left, to, bottom, mouseX, mouseY);
+            area(left, top, to - left, bottom - top, () -> {}, null);
+            area(to, top, right - to, bottom - top, () -> listing = false, null);
+        }
         g.method_44380();
-        if (content > bottom - top - 8) {
+        if (!listing && content > bottom - top - 8) {
             int track = bottom - top, thumb = Math.max(12, track * track / content);
             int at = top + (int) ((track - thumb) * (1 - scroll / Math.max(1, content - (track - 8))));
             g.method_25294(right - 3, at, right - 1, at + thumb, 0xFF5A606C);
+        }
+
+        if (tabs) {
+            int from = left - SIDE - 4, to = left - 4, end = field_22790 - 4;
+            g.method_25294(from, top, to, end, 0x90101217);
+            g.method_44379(from, top, to, end);
+            conversations(g, from, to, end, mouseX, mouseY);
+            g.method_44380();
         }
 
         int x = left, y = bottom + 3;
@@ -308,6 +356,47 @@ final class ChatScreen extends class_437 {
         drawn.clear();
         drawn.putAll(now);
         super.method_25394(g, mouseX, mouseY, delta);
+    }
+
+    /** One tab per conversation, between these limits. */
+    private void conversations(class_332 g, int from, int to, int end, int mouseX, int mouseY) {
+        List<Conversation> all = Conversation.all();
+        listScroll = Math.max(0, Math.min(listScroll, Math.max(0, all.size() * ROW + 4 - (end - top))));
+        int y = top + 2 - (int) listScroll;
+        for (Conversation c : all) {
+            int visible = Math.max(top, y), height = Math.min(end, y + ROW) - visible, row = y;
+            y += ROW;
+            if (height <= 0) continue;
+            boolean now = c == Conversation.shown(), working = c == Conversation.working(), over = mouseX >= from && mouseX < to && mouseY >= visible && mouseY < visible + height;
+            if (now || over) g.method_25294(from + 2, row, to - 2, row + ROW - 1, now ? 0xFF343B48 : 0xFF2A2F39);
+            if (now) g.method_25294(from + 2, row, from + 4, row + ROW - 1, 0xFFD97757);
+            int room = to - from - 14;
+            if (working || c.unread() && !over) {
+                String mark = working ? ".".repeat(1 + (int) (System.currentTimeMillis() / 400 % 3)) : "new";
+                g.method_25303(field_22793, mark, to - (working ? 14 : 24), row + 5, 0xFFD97757);
+                room -= working ? 12 : 22;
+            } else if (now || over || c == doomed) {
+                String label = c == doomed ? "Delete?" : "x";
+                int w = field_22793.method_1727(label) + 10, x = to - w - 4;
+                // Before the tab: the first area under the mouse wins.
+                chip(g, label, x, row + 2, true, c == doomed ? 0xFFB3363A : 0xFF3A4150, mouseX, mouseY, () -> {
+                    if (doomed == c) {
+                        doomed = null;
+                        scroll = 0;
+                        ClaudeCraft.delete(c);
+                    } else doomed = c;
+                });
+                room = x - from - 12;
+            }
+            g.method_25303(field_22793, field_22793.method_27523(c.title(), room), from + 9, row + 5, 0xFFFFFFFF);
+            // Under the tab, and not while aiming at the "x": it must not hide the question.
+            if (over && c != doomed && mouseX < from + 9 + room && field_22793.method_1727(c.title()) > room)
+                g.method_51438(field_22793, class_2561.method_43470(c.title()), mouseX, row + ROW + 16);
+            area(from, visible, to - from, height, () -> {
+                ClaudeCraft.open(c);
+                messages();
+            }, null);
+        }
     }
 
     private void area(int x, int y, int w, int h, Runnable action, Picture turned) {
@@ -351,7 +440,7 @@ final class ChatScreen extends class_437 {
         if (click.method_74245() != 0) return false;
         boolean list = y >= top && y < bottom;
         for (Area a : areas) {
-            if (!a.has(x, y) || !list && a.y < bottom) continue;
+            if (!a.has(x, y) || !list && a.y < bottom && a.x >= left) continue;
             if (a.turned != null) { // a click enlarges, a drag turns
                 held = a.turned;
                 moved = false;
@@ -359,7 +448,7 @@ final class ChatScreen extends class_437 {
             } else a.action.run();
             return true;
         }
-        if (!list || x < left || x >= right) return false;
+        if (!list || listing || x < left || x >= right) return false;
         class_2583 s = styleAt(x, y);
         if (s == null) return false;
         if (s.method_10970() instanceof class_2558.class_10609 run) {
@@ -411,8 +500,9 @@ final class ChatScreen extends class_437 {
 
     @Override
     public boolean method_25401(double x, double y, double horizontal, double vertical) { // mouseScrolled
-        if (y >= top && y < bottom) {
-            scroll += vertical * 30;
+        if (y >= top && (y < bottom || x < left)) {
+            if (listing || tabs && x < left) listScroll -= vertical * 30;
+            else scroll += vertical * 30;
             return true;
         }
         return super.method_25401(x, y, horizontal, vertical);
