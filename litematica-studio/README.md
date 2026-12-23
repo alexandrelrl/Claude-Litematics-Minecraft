@@ -2,6 +2,14 @@
 
 Claude plugin to create, touch up and check `.litematic` files (Minecraft Java, Litematica mod).
 
+## Installation
+In Claude Code:
+
+```
+/plugin marketplace add alexandrelrl/Claude-Litematics-Minecraft
+/plugin install litematica-studio@claude-litematics
+```
+
 ## What it changes
 - **Claude sees what it builds.** Each version produces a sheet of images (two angles, facades, plan, night) that it examines before correcting.
 - **Your request becomes a check.** Dimensions, required elements, forbidden blocks and symmetry are verified by the code at every save.
