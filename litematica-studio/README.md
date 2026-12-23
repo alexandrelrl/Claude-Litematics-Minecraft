@@ -14,7 +14,7 @@ In Claude Code:
 - **Claude sees what it builds.** Each version produces a sheet of images (two angles, facades, plan, night) that it examines before correcting.
 - **Your request becomes a check.** Dimensions, required elements, forbidden blocks and symmetry are verified by the code at every save.
 - **No invented block.** Names and properties come from the official registries of Minecraft 1.21.3 to 26.3.
-- **It sees your world.** With Minecraft open and the ClaudeCraft mod installed, Claude looks for a place ("my cactus farm"), copies the terrain and builds around it, at the right coordinates.
+- **It sees your world.** With Minecraft open and the Litematica AI Builder mod installed, Claude looks for a place ("my cactus farm"), copies the terrain and builds around it, at the right coordinates.
 - **A single file, every version.** A new version replaces the old one in Litematica; the old one can be recovered.
 - **Changes without damage.** A comparison reports every block changed outside the requested area.
 
@@ -22,9 +22,9 @@ In Claude Code:
 Just ask, for example:
 - "Make me a medieval inn, 21 by 15, with a stable, for 1.21.11"
 - "Improve this tower: keep the interior, redo the facades" (with the `.litematic` file)
-- "Create a cyberpunk tower around my cactus farm" (game open, with ClaudeCraft)
+- "Create a cyberpunk tower around my cactus farm" (game open, with Litematica AI Builder)
 - "Go back to the previous version"
-- "Unload everything and show the inn" or "delete house.litematic" (game open, with ClaudeCraft)
+- "Unload everything and show the inn" or "delete house.litematic" (game open, with Litematica AI Builder)
 - "Turn this logo into pixel art 64 blocks wide, concrete only"
 - "Convert this GLB model into a statue 60 blocks high"
 

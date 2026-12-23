@@ -118,7 +118,7 @@ def bridge(path=None):
     l = [Path(path)] if path else [d.parent / "config" / "claudecraft" / "bridge.json" for d, _ in litematic_dirs()]
     l = [p for p in l if p.is_file()]
     if not l:
-        raise ValueError("No open game found: start Minecraft with the ClaudeCraft mod 1.7 or newer (or give --bridge).")
+        raise ValueError("No open game found: start Minecraft with the Litematica AI Builder mod 1.7 or newer (or give --bridge).")
     return max(l, key=lambda p: p.stat().st_mtime)
 
 
@@ -178,7 +178,7 @@ def main(argv=None):
     p.add_argument("name")
     p.add_argument("n", nargs="?", type=int)
     p.add_argument("--to")
-    p = sp.add_parser("world", help="open Minecraft world (ClaudeCraft mod)")
+    p = sp.add_parser("world", help="open Minecraft world (Litematica AI Builder mod)")
     p.add_argument("--bridge", help="path of bridge.json, normally found automatically")
     ws = p.add_subparsers(dest="what", required=True)
     ws.add_parser("where", help="player position, direction and targeted block")
@@ -188,7 +188,7 @@ def main(argv=None):
     q = ws.add_parser("capture", help="copies an area of the world: world capture farm.json X0 Y0 Z0 X1 Y1 Z1")
     q.add_argument("out")
     q.add_argument("zone", nargs=6, type=int)
-    p = sp.add_parser("holo", help="litematics loaded in the open game (ClaudeCraft mod)")
+    p = sp.add_parser("holo", help="litematics loaded in the open game (Litematica AI Builder mod)")
     p.add_argument("--bridge", help="path of bridge.json, normally found automatically")
     hs = p.add_subparsers(dest="what", required=True)
     hs.add_parser("list", help="loaded litematics, hologram positions, trash")

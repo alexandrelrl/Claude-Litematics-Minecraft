@@ -1,12 +1,12 @@
 # Build output
-claudecraft/build/
+litematica-ai-builder/build/
 *.jar
 *.zip
 
-# Copies of the plugin, made again by claudecraft/build.ps1
-claudecraft/studio/examples/
-claudecraft/studio/references/
-claudecraft/studio/scripts/
+# Copies of the plugin, made again by litematica-ai-builder/build.ps1
+litematica-ai-builder/studio/examples/
+litematica-ai-builder/studio/references/
+litematica-ai-builder/studio/scripts/
 
 __pycache__/
 *.pyc
