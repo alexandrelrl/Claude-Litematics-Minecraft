@@ -6,8 +6,6 @@ An **AI schematic generator for Minecraft**: describe a build in the in-game cha
 
 **You need**: Windows 10 or 11, Minecraft Java 1.20 to 26.4 with Fabric, and Claude Code with a paid Claude plan or an API account. Free and open source (MIT).
 
-> `/claude create a cyberpunk tower around the cactus farm`
-
 [![Demo: a dragon is asked for in the chat, previewed in 3D, shown as a hologram, then built block by block](docs/media/demo.webp)](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/raw/main/docs/media/demo.mp4)
 
 | | | | |
