@@ -269,7 +269,7 @@ public final class AiBuilder implements ClientModInitializer {
                 .method_10852(class_2561.method_43470(brief).method_27692(class_124.field_1068)));
         for (String line : request.replace("\r", "").replace("§", "").split("\n")) Transcript.text(Transcript.Kind.PLAYER, class_2561.method_43470(line));
         for (Attachment a : files) Transcript.add(new Transcript.Entry(Transcript.Kind.PLAYER, null, null, Picture.of(a)));
-        info("Claude is thinking...");
+        step("Claude is thinking...");
         Conversation.current().save();
         background(() -> work(request, files, config.previewFirst));
         return true;
@@ -282,6 +282,7 @@ public final class AiBuilder implements ClientModInitializer {
             try {
                 task.run();
             } finally {
+                Transcript.step(c, null);
                 c.save();
                 Conversation.end();
                 busy = false;
@@ -353,11 +354,12 @@ public final class AiBuilder implements ClientModInitializer {
                 String answer = ask(prompt, files, studioInstructions, choice, mcp, (tool, input) -> {
                     Progress.tool(tool, input, machine(tool, input));
                     String step = progress(tool);
-                    if (step != null && !step.equals(last[0])) info(step);
+                    if (step != null && !step.equals(last[0])) step(step);
                     last[0] = step == null ? last[0] : step;
                 });
                 Conversation.current().notes.clear();
                 Studio.Delivery d = studio.takeDelivery();
+                Transcript.step(Conversation.current(), null);
                 say(answer.trim());
                 if (d != null || previewed) Progress.delivered();
                 if (d != null) receive(d, text);
@@ -373,11 +375,11 @@ public final class AiBuilder implements ClientModInitializer {
             Matcher m = BUILD.matcher(reply);
             if (m.find()) {
                 say(BUILD.matcher(reply).replaceAll("").trim());
-                info("Generating the litematic...");
+                step("Generating the litematic...");
                 try {
                     blueprint = Blueprint.parse(m.group(1), AiBuilder::canonical);
                 } catch (RuntimeException e) {
-                    info("Invalid plan, asking for a correction...");
+                    step("Invalid plan, asking for a correction...");
                     String fixed = ask("Your build block is invalid: " + e.getMessage()
                             + ". Send back only the complete, corrected build block.", List.of(), instructions, choice, null, (tool, input) -> {});
                     m = BUILD.matcher(fixed);
@@ -449,7 +451,7 @@ public final class AiBuilder implements ClientModInitializer {
         if (creation && !c.model().isEmpty()) lastModel = c.model();
         Progress.model(label(c.model()) + ", " + label(c.effort()), creation);
         if (creation || model != null || ordered != null)
-            info("Model: " + label(c.model()) + (c.modelImposed() ? " (imposed)" : "") + ", effort: " + label(c.effort()) + (ordered != null ? " (imposed)" : "")
+            step("Model: " + label(c.model()) + (c.modelImposed() ? " (imposed)" : "") + ", effort: " + label(c.effort()) + (ordered != null ? " (imposed)" : "")
                     + (creation && !c.reason().isEmpty() ? ". " + c.reason() : ""));
         return c;
     }
@@ -620,6 +622,7 @@ public final class AiBuilder implements ClientModInitializer {
     }
 
     private static void preview(Preview p, Conversation c) {
+        Transcript.step(c, null);
         Transcript.add(c, new Transcript.Entry(Transcript.Kind.CLAUDE, null, p, null));
         class_310 mc = class_310.method_1551();
         mc.execute(() -> {
@@ -939,6 +942,12 @@ public final class AiBuilder implements ClientModInitializer {
             Transcript.text(Transcript.Kind.CLAUDE, class_2561.method_43470(line));
             first = false;
         }
+    }
+
+    /** A step of the request in progress: a line in the game's chat, and a single line in the menu until the result is there. */
+    private static void step(String text) {
+        chat(gray("[Claude] " + text));
+        Transcript.step(Conversation.current(), text);
     }
 
     private static void info(String text) {

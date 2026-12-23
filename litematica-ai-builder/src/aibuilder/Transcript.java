@@ -2,6 +2,7 @@ package aibuilder;
 
 import net.minecraft.class_2561;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** The conversations as the menu shows them: the same text as in the game's chat, with the pictures. */
@@ -31,8 +32,18 @@ final class Transcript {
         add(new Entry(kind, text, null, null));
     }
 
-    static List<Entry> entries() {
-        return entries(Conversation.current());
+    /** What Claude is doing, on one line that the next step replaces; null removes it. It is not part of the conversation. */
+    static synchronized void step(Conversation c, String text) {
+        c.step = text;
+        revision++;
+    }
+
+    /** What the menu shows: the conversation, then the step in progress. */
+    static synchronized List<Entry> entries() {
+        Conversation c = Conversation.current();
+        List<Entry> l = new ArrayList<>(c.entries);
+        if (c.step != null) l.add(new Entry(Kind.INFO, class_2561.method_43470(c.step), null, null));
+        return l;
     }
 
     static synchronized List<Entry> entries(Conversation c) {
