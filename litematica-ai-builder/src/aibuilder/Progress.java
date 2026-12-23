@@ -25,7 +25,7 @@ final class Progress {
 
     private static volatile boolean visible, running, machine, finished;
     private static volatile long start, phaseStart, end, read;
-    private static volatile int phase, trials, versions, pages, plan = -1;
+    private static volatile int phase, trials, versions, pages, plan = -1, week = -1;
     private static volatile String request = "", step = "", model = "";
     private static volatile Sheet sheet = NOTHING;
     private static volatile Path workshop;
@@ -103,13 +103,18 @@ final class Progress {
         }
     }
 
-    /** Share of the 5-hour limit already used, announced by Claude Code. */
+    /** Shares of the 5-hour and weekly limits already used, announced by Claude Code. */
     static void plan(JsonObject event) {
+        plan = used(event, "five_hour", plan);
+        week = used(event, "seven_day", week);
+    }
+
+    private static int used(JsonObject event, String window, int before) {
         try {
-            plan = (int) Math.round(100 * event.getAsJsonObject("rate_limit_info").getAsJsonObject("unifiedWindows")
-                    .getAsJsonObject("five_hour").get("utilization").getAsDouble());
-        } catch (RuntimeException ignored) {
-            // Not a plan with that limit.
+            return (int) Math.round(100 * event.getAsJsonObject("rate_limit_info").getAsJsonObject("unifiedWindows")
+                    .getAsJsonObject(window).get("utilization").getAsDouble());
+        } catch (RuntimeException e) {
+            return before; // not a plan with that limit, or not in this event
         }
     }
 
@@ -161,6 +166,7 @@ final class Progress {
     static int versions() { return versions; }
     static int pages() { return pages; }
     static int plan() { return plan; }
+    static int week() { return week; }
     static boolean machine() { return machine; }
     static Path machineFile() { return workshop.resolve("progress.litematic"); }
 
