@@ -152,6 +152,10 @@ def main(script, out, litematics, images, captures):
     real_init, real_save, real_load, real_site = Build.__init__, Build.save, Build.load, Build.site
 
     def init(self, *a, **k):
+        if len(a) > 1:
+            a = (a[0], blocks.DEFAULT_MC, *a[2:])
+        else:
+            k["mc"] = blocks.DEFAULT_MC                 # the version being played, whatever the script says
         real_init(self, *a, **k)
         builds.add(self)
 

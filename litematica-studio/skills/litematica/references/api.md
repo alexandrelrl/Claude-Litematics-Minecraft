@@ -72,4 +72,4 @@ Everything marked "module" is placed with `b.stamp(module, x, y, z, facing)`.
 ## Tools: `python lb.py <command>`
 `info f` · `render f [-o png] [-v iso-SE iso-SW iso-NW iso-NE night-SE south north east west top y=12] [--box x0 y0 z0 x1 y1 z1]` · `diff before after [--allowed area] [-o png]` · `blocks words... [--mc v]` · `color #hex` or `color block1 block2 -n 6` · `image` · `model` · `dirs` · `install f [--to folder]` · `versions name` · `restore name [n]` · `holo list` · `holo load f [--at x y z] [--rotate 90]` · `holo unload f` · `holo delete f` · `holo recover [n]` · `world where` · `world find blocks...` · `world capture f.json zone`
 
-Versions with an exact registry: 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.11, 26.2, 26.3. Neighboring versions use the closest earlier registry. Before 1.21.3, the list of blocks is only partly checked: stick to old blocks and say so.
+Every version from 1.20 to 26.4.1 has its exact registry. A more recent one uses the last known registry. Before 1.20, the list of blocks is not checked: stick to old blocks and say so.

@@ -4,7 +4,7 @@ An **AI schematic generator for Minecraft**: describe a build in the in-game cha
 
 **[Download the mod](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/releases/latest)** · [Install it](#installing-the-mod) · [Use the plugin without the mod](#installing-the-plugin)
 
-**You need**: Windows 10 or 11, Minecraft Java 1.21.11 with Fabric, and Claude Code with a paid Claude plan or an API account. Free and open source (MIT).
+**You need**: Windows 10 or 11, Minecraft Java 1.20 to 26.4 with Fabric, and Claude Code with a paid Claude plan or an API account. Free and open source (MIT).
 
 > `/claude create a cyberpunk tower around the cactus farm`
 
@@ -19,10 +19,10 @@ This repository contains two projects, each usable without the other:
 
 | Folder | What | Where it is used |
 |---|---|---|
-| [`litematica-ai-builder`](litematica-ai-builder) | **Litematica AI Builder 1.9.1**, a client-side Fabric mod for Minecraft Java 1.21.11 | in game, with `/claude` or the chat menu |
-| [`litematica-studio`](litematica-studio) | **Litematica Studio 1.5.1**, a Claude plugin with the building engine | in the Claude app |
+| [`litematica-ai-builder`](litematica-ai-builder) | **Litematica AI Builder 1.10.0**, a client-side Fabric mod for Minecraft Java 1.20 to 26.4 | in game, with `/claude` or the chat menu |
+| [`litematica-studio`](litematica-studio) | **Litematica Studio 1.6.0**, a Claude plugin with the building engine | in the Claude app |
 
-The mod has its own version number. This one is made for Minecraft 1.21.11.
+The mod has its own version number, and one file per version of Minecraft: see [which file to take](#which-file-to-take).
 
 ## What it does
 
@@ -43,11 +43,35 @@ Claude answers in the language you write in.
 
 You need Fabric Loader 0.18 or newer, Claude Code signed in to your account, and Python 3.9 or newer for detailed builds and 3D models. Litematica and MaLiLib are used to see the holograms.
 
-1. Download `litematica-ai-builder-1.9.1.jar` from the [latest release](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/releases/latest), or compile it (see below).
-2. Put `litematica-ai-builder-1.9.1.jar` in the `mods` folder of your profile, in place of any older version.
+1. Download [the file of your version of Minecraft](#which-file-to-take) from the [latest release](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/releases/latest), or compile it (see below).
+2. Put it in the `mods` folder of your profile, in place of any older version.
 3. In game, type `/claude setup`, then `/claude hello`.
 
-The [full guide](litematica-ai-builder/resources/ai-builder-guide.md) covers the steps, the commands, the settings and privacy.
+The [full guide](litematica-ai-builder/src/main/resources/ai-builder-guide.md) covers the steps, the commands, the settings and privacy.
+
+### Which file to take
+
+The end of the name gives the version of Minecraft.
+
+| Minecraft | File |
+|---|---|
+| 26.4, 26.4.1 | `litematica-ai-builder-1.10.0+mc26.4.1.jar` |
+| 26.3 | `litematica-ai-builder-1.10.0+mc26.3.jar` |
+| 26.2 | `litematica-ai-builder-1.10.0+mc26.2.jar` |
+| 26.1 to 26.1.2 | `litematica-ai-builder-1.10.0+mc26.1.2.jar` |
+| 1.21.11 | `litematica-ai-builder-1.10.0+mc1.21.11.jar` |
+| 1.21.9, 1.21.10 | `litematica-ai-builder-1.10.0+mc1.21.10.jar` |
+| 1.21.6 to 1.21.8 | `litematica-ai-builder-1.10.0+mc1.21.8.jar` |
+| 1.21.5 | `litematica-ai-builder-1.10.0+mc1.21.5.jar` |
+| 1.21.4 | `litematica-ai-builder-1.10.0+mc1.21.4.jar` |
+| 1.21.2, 1.21.3 | `litematica-ai-builder-1.10.0+mc1.21.3.jar` |
+| 1.21, 1.21.1 | `litematica-ai-builder-1.10.0+mc1.21.1.jar` |
+| 1.20.5, 1.20.6 | `litematica-ai-builder-1.10.0+mc1.20.6.jar` |
+| 1.20.3, 1.20.4 | `litematica-ai-builder-1.10.0+mc1.20.4.jar` |
+| 1.20.2 | `litematica-ai-builder-1.10.0+mc1.20.2.jar` |
+| 1.20, 1.20.1 | `litematica-ai-builder-1.10.0+mc1.20.1.jar` |
+
+Versions before 1.20 are not supported. Machines are always tried on a 1.21.11 server, whatever version you play: Claude tells you when yours may behave differently.
 
 ## Installing the plugin
 
@@ -64,13 +88,15 @@ See also [its presentation](litematica-studio/README.md).
 
 ## Compiling the mod
 
-The script does not use Gradle. It relies on the Java of the official launcher and on the files of a Modrinth profile named `Litematica`, in 1.21.11 with Litematica and MaLiLib, started at least once. For another profile, change the paths at the top of the script.
+The script needs a Java 17 or newer to start: the one of the Minecraft launcher is enough. Gradle then downloads the rest by itself, about 5 GB the first time.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File litematica-ai-builder\build.ps1
 ```
 
-The result is in `litematica-ai-builder\build`. The shared engine is edited in `litematica-studio`: the script copies it into the mod at each compilation.
+This makes the files of every version in `litematica-ai-builder\build\jars`. For only one, add it at the end: `build.ps1 1.21.11`. The shared engine is edited in `litematica-studio`: it is added to the mod at each compilation.
+
+[Adding a version of Minecraft](litematica-ai-builder/UPDATING.md) explains what to do when a new one comes out.
 
 ## License
 

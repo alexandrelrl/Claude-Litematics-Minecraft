@@ -13,7 +13,7 @@ from .blocks import AIR, DIRS, OPP, light
 _FALL = ("sand", "red_sand", "gravel", "anvil", "chipped_anvil", "damaged_anvil", "suspicious_sand", "suspicious_gravel", "dragon_egg")
 _SOIL = ("grass_block", "dirt", "podzol", "coarse_dirt", "rooted_dirt", "moss_block", "pale_moss_block", "mud", "farmland", "mycelium", "muddy_mangrove_roots", "clay")
 _PLANT = ("flower", "tall_flower", "double_plant", "tall_grass", "sapling", "bush", "flower_bed", "eyeblossom", "azalea")
-_SOFT = ("water", "snow", "vine", "short_grass", "fern", "large_fern", "tall_grass", "dead_bush", "leaf_litter", "seagrass", "tall_seagrass", "kelp", "kelp_plant", "glow_lichen", "fire")
+_SOFT = ("water", "snow", "vine", "short_grass", "grass", "fern", "large_fern", "tall_grass", "dead_bush", "leaf_litter", "seagrass", "tall_seagrass", "kelp", "kelp_plant", "glow_lichen", "fire")
 
 # data sheet required for a farm: b.farm(...)
 SHEET = {"rate": "computed theoretical rate, with its assumptions", "criterion": "what is optimized: per hour, area, hopper or cost", "bottleneck": "step that limits the rate",

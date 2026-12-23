@@ -4,7 +4,7 @@ These are parametric starting pieces, not ready-made buildings: the composition
 (volumes, rhythm, asymmetry) remains the job of the script's author."""
 import math
 
-from .blocks import AIR, BLOCKS, CW, DIRS, OPP, state, variant
+from .blocks import AIR, BLOCKS, CW, DIRS, OPP, available, state, variant
 from .geometry import noise, rand, seed_of
 from .render import _FONT
 
@@ -261,7 +261,7 @@ def tree(b, x, y, z, kind="oak", h=9, seed=None, spread=1.0, leaves=None, log=No
     kind: oak, birch, spruce, dark_oak, cherry, jungle, acacia, willow (style), dead (no leaves)."""
     s = seed if seed is not None else seed_of((x, z, kind))
     R = lambda i: rand(i, s, 7, s)
-    wood = {"willow": "mangrove", "dead": "pale_oak" if b.mc != "1.21.3" else "oak"}.get(kind, kind)
+    wood = {"willow": "mangrove", "dead": "pale_oak" if available("pale_oak_log", b.mc) and b.mc not in ("1.21.2", "1.21.3") else "oak"}.get(kind, kind)
     log = log or f"{wood}_log"
     wd = log.replace("_log", "_wood") if log.endswith("_log") else log
     lf = leaves or {"willow": "oak_leaves", "dead": None}.get(kind, f"{wood}_leaves")
