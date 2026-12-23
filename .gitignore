@@ -1,9 +1,14 @@
 # Build output
 litematica-ai-builder/build/
+litematica-ai-builder/versions/
+litematica-ai-builder/run/
+.gradle/
+.kotlin/
 *.jar
+!litematica-ai-builder/gradle/wrapper/gradle-wrapper.jar
 *.zip
 
-# Copies of the plugin, made again by litematica-ai-builder/build.ps1
+# Copies of the plugin, left by the build script of the versions up to 1.9.1
 litematica-ai-builder/studio/examples/
 litematica-ai-builder/studio/references/
 litematica-ai-builder/studio/scripts/

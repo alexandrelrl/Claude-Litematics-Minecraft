@@ -449,7 +449,7 @@ TOOLS = [
              "not show every orientation.", {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "zone": ZONE}, []),
     (trial, "Runs constructions of the workshop in a real Minecraft server (private, empty void world, thrown away) and reports what happened: items per hour in the "
             "empty chests and barrels, items on the ground, entities and where they are, blocks that broke or moved. This is how a farm or a circuit is proven, and how the "
-            "cause of a failure is found. 20 game minutes take about 10 to 60 real seconds; 200 real seconds at most, start of the server included. The game is 1.21.11: game rules are in snake_case (advance_time), and selectors take no ~ (write execute positioned ~x ~y ~z if entity @e[dx=...,dy=...,dz=...]). Up to 3 variants run at the same time with the same settings, each alone in its own server: nothing is shared between them, not even the mob cap. The lowest corner of the script stands on the corner of a chunk, and its first 32 x 32 blocks are slime chunks (slimes need world Y below 40: give y).",
+            "cause of a failure is found. 20 game minutes take about 10 to 60 real seconds; 200 real seconds at most, start of the server included. The game of the trial is always 1.21.11: game rules are in snake_case (advance_time), and selectors take no ~ (write execute positioned ~x ~y ~z if entity @e[dx=...,dy=...,dz=...]). Up to 3 variants run at the same time with the same settings, each alone in its own server: nothing is shared between them, not even the mob cap. The lowest corner of the script stands on the corner of a chunk, and its first 32 x 32 blocks are slime chunks (slimes need world Y below 40: give y).",
      {"names": {"type": "array", "items": NAME, "minItems": 1, "maxItems": 3},
       "minutes": {"type": "number", "description": "game minutes to measure after the steps (60 = one hour of play, 20 = one Minecraft day); 0 = steps only"},
       "samples": {"type": "integer", "description": "number of equal parts, to see whether the rate holds; 4 by default"},
@@ -466,7 +466,7 @@ TOOLS = [
               "or one of their litematics (file). Creates nothing. To look at a build yourself, use view.", {"name": NAME, "file": FILE}, []),
     (compare, "Compares the current version with the last delivered one; zone = where changes were requested.", {"name": NAME, "zone": ZONE}, ["name"]),
     (search_blocks, "Searches the real block identifiers, with their properties. E.g. copper stairs.",
-     {"words": S("English words separated by spaces"), "version": S("Minecraft version, 1.21.11 by default")}, ["words"]),
+     {"words": S("English words separated by spaces"), "version": S(f"Minecraft version, {blocks.DEFAULT_MC} (the player's) by default")}, ["words"]),
     (colors, "Blocks closest to a color (#hex or block); with two colors, a gradient from one to the other.",
      {"colors": {"type": "array", "items": {"type": "string"}, "minItems": 1}, "count": {"type": "integer", "minimum": 1, "maximum": 20},
       "families": {"type": "array", "items": {"type": "string", "enum": list(blocks.FAMILIES)}}}, ["colors"]),

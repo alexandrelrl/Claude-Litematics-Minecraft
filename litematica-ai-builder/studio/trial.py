@@ -309,7 +309,9 @@ class Trial:
                        f"gamemode {s.mode} Tester", f"execute in {s.dimension} run tp Tester {x} {y} {z}", "effect give Tester resistance infinite 4 true",
                        "effect give Tester saturation infinite 4 true", "attribute Tester block_interaction_range base set 64")
         s.solid = sorted(s.b.solid(), key=lambda t: (t[0][1], t[0]))
-        key = lambda st: st.key if ":" in st.key else "minecraft:" + st.key
+        def key(st):
+            k = st.key if ":" in st.key else "minecraft:" + st.key
+            return re.sub(r"^minecraft:chain\b", "minecraft:iron_chain", k)   # its name before 1.21.9
         block = lambda p, st, how: (f"{s.pre}setblock ~{p[0]} ~{p[1]} ~{p[2]} {key(st)}"
                                     + (nbt({k: v for k, v in s.b.tiles[p].items() if k != "id"}) if p in s.b.tiles else "") + how)
         # like a paste from Litematica: the states of the file, without updates; then the fluids, which must flow
@@ -324,6 +326,8 @@ class Trial:
         bad = [l for l in r if not re.search(r"Changed the block|joined the game|Can't keep up|logged in|UUID of player", l)]
         if bad:
             s.out.append("Refused while placing: " + " | ".join(s.local(l)[:200] for l in bad[:6]))
+        if s.b.mc != VERSION:
+            s.out.append(f"This server is {VERSION} and the player is in {s.b.mc}: rules that changed in between are not seen here.")
         s.srv.ticks(40)
         s.out.append(f"Placed in {s.dimension}, script y=0 at Y {s.o[1]}, time 0 (morning)" + (f", player at {s.spot}." if s.spot else ", no player."))
         s.changed("2 seconds after placing")
@@ -331,7 +335,7 @@ class Trial:
     def changed(s, when):
         """Blocks that are no longer what the plan says, by name."""
         l = s.solid[:20000]
-        r = s.srv.send(*[f"{s.pre}execute unless block ~{p[0]} ~{p[1]} ~{p[2]} {st.name} run say NO{i}#" for i, (p, st) in enumerate(l)])
+        r = s.srv.send(*[f"{s.pre}execute unless block ~{p[0]} ~{p[1]} ~{p[2]} {'iron_chain' if st.name == 'chain' else st.name} run say NO{i}#" for i, (p, st) in enumerate(l)])
         no = [l[int(m[1])] for t in r if (m := re.search(r"NO(\d+)#", t))]
         c = collections.Counter(st.name for _, st in no)
         s.out.append(f"Blocks different from the plan {when}: " + (f"{len(no)}: " + ", ".join(f"{n} {k}" for k, n in c.most_common(8)) + "; e.g. "

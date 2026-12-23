@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "claudecraft",
+  "version": "${version}",
+  "name": "Litematica AI Builder",
+  "description": "Talk to Claude with /claude and generate litematics adapted to your world, with the Litematica Studio engine built in.",
+  "environment": "client",
+  "entrypoints": { "client": ["aibuilder.AiBuilder${check}"] },
+  "mixins": ["ai-builder.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.0", "minecraft": "${minecraft}", "java": ">=${java}" },
+  "suggests": { "litematica": "*" }
+}

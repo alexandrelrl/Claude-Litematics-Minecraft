@@ -126,6 +126,8 @@ class Build:
             return s
         st = state(block, **props)
         if st.name not in s._ok:
+            if not B.available(st.name, s.mc) and B.available(B.TWINS.get(st.name, ""), s.mc):
+                st = state(B.TWINS[st.name], **st.props)
             if not B.available(st.name, s.mc):
                 raise BlockError(f'"{st.name}" does not exist in {s.mc}. Close: {", ".join(B.suggest(st.name, s.mc))}')
             s._ok.add(st.name)

@@ -1,12 +1,13 @@
 """Block registry: validation, complete states, shapes, colors, rotation and mirror.
 
-The data comes from the official Minecraft reports (1.21.3 to 26.3).
+The data comes from the official Minecraft reports (1.20.1 to 26.4.1).
 A block that is unknown or missing from the target version raises an error with suggestions:
 otherwise Litematica would silently replace it with air.
 """
 import difflib
 import fnmatch
 import json
+import os
 import re
 from pathlib import Path
 
@@ -15,13 +16,18 @@ BLOCKS = _D["blocks"]
 SHAPES = _D["shapes"]
 PATTERNS = _D["patterns"]
 VERSIONS = _D["versions"]  # [[name, data_version], ...]
-DEFAULT_MC = "1.21.11"
 
-# Versions without an embedded registry: known data version, closest registry used.
-_OTHER = {"1.18.2": 2975, "1.19.4": 3337, "1.20": 3463, "1.20.1": 3465, "1.20.2": 3578, "1.20.4": 3700, "1.20.6": 3839,
-          "1.21": 3953, "1.21.1": 3955, "1.21.2": 4080, "1.21.6": 4435, "1.21.7": 4438, "1.21.9": 4554, "1.21.10": 4556, "26.1.2": 4790}
+# Other releases: known data version, and the registry with the same blocks. Without the latter, the closest earlier registry.
+_OTHER = {"1.18.2": 2975, "1.19.4": 3337, "1.20": 3463, "1.20.3": 3698, "1.20.5": 3837, "1.21": 3953, "1.21.2": 4080, "1.21.6": 4435, "1.21.7": 4438,
+          "1.21.9": 4554, "26.1": 4786, "26.1.1": 4788, "26.4": 5136}
+_SAME = {"1.20": "1.20.1", "1.20.3": "1.20.4", "1.20.5": "1.20.6", "1.21": "1.21.1", "1.21.2": "1.21.3", "1.21.6": "1.21.8", "1.21.7": "1.21.8",
+         "1.21.9": "1.21.10", "26.1": "26.1.2", "26.1.1": "26.1.2", "26.4": "26.4.1"}
 RENAMED = {"grass": "short_grass", "chain": "iron_chain", "iron_chain": "chain", "sign": "oak_sign", "wood": "oak_wood", "planks": "oak_planks",
            "stone_brick": "stone_bricks", "brick": "bricks", "wooden_door": "oak_door", "snow_layer": "snow", "red_nether_brick": "red_nether_bricks"}
+
+# The same block under the name of another version
+TWINS = {"grass": "short_grass", "short_grass": "grass", "chain": "iron_chain", "iron_chain": "chain"}
+# In the files of 1.20.3 to 1.20.6 already, but only behind the experimental switch of 1.21
 _NEW_1_21 = re.compile(r"tuff_|polished_tuff|chiseled_tuff|chiseled_copper|copper_(bulb|grate|door|trapdoor)|heavy_core|vault|trial_spawner|crafter")
 
 DIRS = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}
@@ -43,10 +49,19 @@ def data_version(mc):
     raise BlockError(f"Unknown Minecraft version: {mc}. Known: {', '.join([n for n, _ in VERSIONS] + list(_OTHER))}")
 
 
+def _default():
+    """1.21.11, or the version being played when the mod gives it; the closest earlier one if it came out after this file."""
+    mc = os.environ.get("LITEMATICA_MC", "1.21.11")
+    number = lambda v: tuple(map(int, re.findall(r"\d+", v)[:3]))
+    known = sorted([n for n, _ in VERSIONS] + list(_OTHER), key=number)
+    return mc if mc in known else next((n for n in reversed(known) if number(n) <= number(mc)), known[0])
+
+
+DEFAULT_MC = _default()
+
+
 def _vindex(mc):
-    dv = data_version(mc)
-    if mc in ("1.21.9", "1.21.10"):  # same blocks as 1.21.11
-        return 4
+    dv = data_version(_SAME.get(mc, mc))
     return max([i for i, (_, d) in enumerate(VERSIONS) if d <= dv] or [0])
 
 

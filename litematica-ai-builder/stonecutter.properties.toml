@@ -1,0 +1,82 @@
+# Everything that changes from one Minecraft version to the next, apart from the code.
+# mod.version is the only version number of the mod.
+mod.version = "1.10.0"
+deps.fabric_loader = "0.20.1"
+loomx.loom_version = "1.20.2"
+
+# minecraft = what fabric.mod.json accepts; litematica and malilib = version ids on Modrinth, needed to compile
+
+["1.20.1"]
+mod.minecraft = ">=1.20 <=1.20.1"
+deps.litematica = "1ZTpW1lr"
+deps.malilib = "V7yLDtJV"
+
+["1.20.2"]
+mod.minecraft = "1.20.2"
+deps.litematica = "JkhAnNEE"
+deps.malilib = "wzI0QkCv"
+
+["1.20.4"]
+mod.minecraft = ">=1.20.3 <=1.20.4"
+deps.litematica = "RfB4COWa"
+deps.malilib = "Ga4mIrD4"
+
+["1.20.6"]
+mod.minecraft = ">=1.20.5 <=1.20.6"
+deps.litematica = "h226Yxd4"
+deps.malilib = "WOM5o7Zn"
+
+["1.21.1"]
+mod.minecraft = ">=1.21 <=1.21.1"
+deps.litematica = "o7i8oi1Z"
+deps.malilib = "C99LEy6r"
+
+["1.21.3"]
+mod.minecraft = ">=1.21.2 <=1.21.3"
+deps.litematica = "diPHpcNy"
+deps.malilib = "YyAlxssn"
+
+["1.21.4"]
+mod.minecraft = "1.21.4"
+deps.litematica = "Z7jnVo9V"
+deps.malilib = "ifi4uRpL"
+
+["1.21.5"]
+mod.minecraft = "1.21.5"
+deps.litematica = "f9S0ZzGY"
+deps.malilib = "YrRUsIk9"
+
+["1.21.8"]
+mod.minecraft = ">=1.21.6 <=1.21.8"
+deps.litematica = "GJMDd9Zq"
+deps.malilib = "2kC79eY3"
+
+["1.21.10"]
+mod.minecraft = ">=1.21.9 <=1.21.10"
+deps.litematica = "c91sTAlP"
+deps.malilib = "VwmyInJJ"
+
+["1.21.11"]
+mod.minecraft = "1.21.11"
+deps.litematica = "GonKJCVX"
+deps.malilib = "LqY0Qpks"
+
+["26.1.2"]
+mod.minecraft = "~26.1"
+deps.litematica = "aH9GKnoY"
+deps.malilib = "DbwDFxI9"
+
+["26.2"]
+mod.minecraft = "~26.2"
+deps.litematica = "6SxL1vUL"
+deps.malilib = "BnTeF91q"
+
+["26.3"]
+mod.minecraft = "~26.3"
+deps.litematica = "wY6SgUwn"
+deps.malilib = "231JjEDd"
+
+["26.4.1"]
+mod.minecraft = "~26.4"
+deps.litematica = "DjCTpnTQ"
+deps.malilib = "yh6oUbFh"

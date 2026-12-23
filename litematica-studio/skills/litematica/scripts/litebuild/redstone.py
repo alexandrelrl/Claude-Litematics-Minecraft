@@ -18,7 +18,7 @@ _TORCH = ("redstone_torch", "redstone_wall_torch")
 _PISTON = ("piston", "sticky_piston")
 _CROP = ("wheat", "carrots", "potatoes", "beetroots", "melon_stem", "pumpkin_stem", "torchflower_crop", "pitcher_crop")
 _CANE = ("grass_block", "dirt", "podzol", "coarse_dirt", "rooted_dirt", "moss_block", "pale_moss_block", "mud", "mycelium", "muddy_mangrove_roots", "sand", "red_sand", "suspicious_sand")
-_SOFT = ("sugar_cane", "redstone_wire", "nether_wart", "vine", "short_grass", "fern", "dead_bush", "tripwire", "cactus_flower", "bamboo_sapling", "nether_portal")
+_SOFT = ("sugar_cane", "redstone_wire", "nether_wart", "vine", "short_grass", "grass", "fern", "dead_bush", "tripwire", "cactus_flower", "bamboo_sapling", "nether_portal")
 TECH = ("redstone", "farm", "duplication")
 _MARK = ("redstone_wire", "repeater", "comparator", "hopper", "observer", "dropper", "dispenser", "crafter", "redstone_lamp", "powered_rail",
          "activator_rail", "sugar_cane", "cactus", "nether_wart") + _TORCH + _PISTON + _CROP
