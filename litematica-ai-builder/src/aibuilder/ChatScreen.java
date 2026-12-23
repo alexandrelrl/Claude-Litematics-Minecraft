@@ -28,6 +28,8 @@ import java.util.concurrent.Executors;
 /** The chat with Claude in a window: same conversation as /claude, without its length limit, with pictures and 3D previews. */
 final class ChatScreen extends class_437 {
     private static final int LINE = 10, INPUT = 52, THUMB = 26, ROW = 18, SIDE = 116;
+    /** The scroll bar of the text box, which the game draws outside its frame. */
+    private static final int BAR_WIDTH = 6;
     /** Width of the dashboard, and the least the conversation keeps beside it. */
     private static final int PANEL = 158, CHAT = 250;
     private static final int[] BAR = {0xFF6EA8FE, 0xFFD97757, 0xFF5A606C, 0xFFE5484D};
@@ -112,7 +114,7 @@ final class ChatScreen extends class_437 {
         int row = field_22790 - 24;
         input = class_7529.method_71507().method_71508(left).method_71512(row - INPUT - 3)
                 .method_71510(class_2561.method_43470("Write to Claude. Enter to send, Shift+Enter for a new line."))
-                .method_71509(field_22793, w - 8 /* its scroll bar is outside */, INPUT, class_2561.method_43470("Message"));
+                .method_71509(field_22793, w - BAR_WIDTH /* the text always leaves room for the scroll bar */, INPUT, class_2561.method_43470("Message"));
         input.method_44400(draft);
         input.method_44401(t -> draft = t);
         method_37063(input);
@@ -141,16 +143,16 @@ final class ChatScreen extends class_437 {
             messages();
             AiBuilder.onCommand("claude settings");
         });
-        stop = button("Stop", x - 40, 3, 37, "Cancel the request in progress", () -> AiBuilder.onCommand("claude stop"));
-        board = button("Dashboard", x - 40 - 65, 3, 62, "Show or hide the progress of the last request", () -> {
+        board = button("Dashboard", x - 65, 3, 62, "Show or hide the progress of the last request", () -> {
             AiBuilder.toggleDashboard();
             method_41843(); // the widgets are placed again
         });
+        stop = button("Stop", x - 65 - 40, 3, 37, "Cancel the request in progress", () -> AiBuilder.onCommand("claude stop"));
         laidOut = -1;
     }
 
     private boolean panelFits() {
-        return AiBuilder.dashboard() && Progress.any() && field_22789 - 12 - PANEL - 4 >= CHAT;
+        return AiBuilder.dashboard() && field_22789 - 12 - PANEL - 4 >= CHAT;
     }
 
     private class_4185 button(String label, int x, int y, int w, String tip, Runnable action) {
@@ -186,7 +188,7 @@ final class ChatScreen extends class_437 {
         // A command typed here by habit works too.
         if (text.startsWith("/claude") && files.isEmpty()) {
             if (!AiBuilder.onCommand(text.substring(1))) return;
-        } else if (!AiBuilder.submit(text.isEmpty() ? "Reproduce this in blocks." : text, files, true)) return;
+        } else if (!AiBuilder.submit(text.isEmpty() ? "Reproduce this in blocks." : text, files)) return;
         clear();
         input.method_44400("");
         draft = "";
@@ -281,16 +283,17 @@ final class ChatScreen extends class_437 {
 
     @Override
     public void method_25394(class_332 g, int mouseX, int mouseY, float delta) { // render
-        if (panel != panelFits()) method_41843(); // a first creation makes room for its dashboard
+        if (panel != panelFits()) method_41843();
+        // As wide as the conversation, scroll bar included when there is one.
+        input.method_25358(right - left - (input.method_44390() > 0 ? BAR_WIDTH : 0));
         boolean busy = AiBuilder.busy();
-        board.field_22764 = Progress.any();
         stop.field_22764 = busy;
         List<Pending> files = List.copyOf(FILES);
         send.field_22763 = !busy && files.stream().allMatch(p -> p.attachment != null) && (!draft.isBlank() || !files.isEmpty());
 
         g.method_25303(field_22793, "Claude", left, 9, 0xFFD97757);
         if (busy && Progress.visible()) {
-            int from = left + 42, to = board.method_46426() - 6;
+            int from = left + 42, to = stop.method_46426() - 6;
             g.method_25303(field_22793, Popup.cut(field_22793, Popup.brief(), to - from), from, 5, 0xFFA3A9B5);
             g.method_25294(from, 17, to, 19, 0xFF2A2F39);
             g.method_25294(from, 17, from + (to - from) * Progress.percent() / 100, 19, 0xFF58C94B);
