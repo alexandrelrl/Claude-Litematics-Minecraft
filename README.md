@@ -10,8 +10,6 @@ An **AI schematic generator for Minecraft**: describe a build in the in-game cha
 
 [![Demo: a dragon is asked for in the chat, previewed in 3D, shown as a hologram, then built block by block](docs/media/demo.webp)](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/raw/main/docs/media/demo.mp4)
 
-[Download the full video](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/raw/main/docs/media/demo.mp4) (47 s, 60 fps). The mod makes the holograms; the blocks were placed separately for the video.
-
 | | | | |
 |---|---|---|---|
 | ![Dragon coiled around a ruined castle on a floating island](docs/media/dragon.jpg) | ![Shibuya crossing at night](docs/media/shibuya.jpg) | ![Statue of Liberty at sunset](docs/media/statue-of-liberty.jpg) | ![Giant Christmas tree made from a picture](docs/media/christmas-tree.jpg) |
