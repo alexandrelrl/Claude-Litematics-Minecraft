@@ -63,6 +63,8 @@ final class Conversation {
     private volatile boolean unread;
     /** Only touched by Transcript, once loaded. */
     final List<Transcript.Entry> entries = new ArrayList<>();
+    /** What Claude is doing in it, or null. Only touched by Transcript, and not saved. */
+    String step;
 
     private Conversation(String id) {
         this.id = id;
