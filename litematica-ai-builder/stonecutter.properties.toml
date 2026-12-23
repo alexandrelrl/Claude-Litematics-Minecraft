@@ -1,6 +1,6 @@
 # Everything that changes from one Minecraft version to the next, apart from the code.
 # mod.version is the only version number of the mod.
-mod.version = "1.11.0"
+mod.version = "1.11.1"
 deps.fabric_loader = "0.20.1"
 loomx.loom_version = "1.20.2"
 

@@ -17,8 +17,8 @@ This repository contains two projects, each usable without the other:
 
 | Folder | What | Where it is used |
 |---|---|---|
-| [`litematica-ai-builder`](litematica-ai-builder) | **Litematica AI Builder 1.11.0**, a client-side Fabric mod for Minecraft Java 1.20 to 26.4 | in game, with `/claude` or the chat menu |
-| [`litematica-studio`](litematica-studio) | **Litematica Studio 1.6.0**, a Claude plugin with the building engine | in the Claude app |
+| [`litematica-ai-builder`](litematica-ai-builder) | **Litematica AI Builder 1.11.1**, a client-side Fabric mod for Minecraft Java 1.20 to 26.4 | in game, with `/claude` or the chat menu |
+| [`litematica-studio`](litematica-studio) | **Litematica Studio 1.6.1**, a Claude plugin with the building engine | in the Claude app |
 
 The mod has its own version number, and one file per version of Minecraft: see [which file to take](#which-file-to-take).
 
@@ -59,21 +59,21 @@ The end of the name gives the version of Minecraft.
 
 | Minecraft | File |
 |---|---|
-| 26.4, 26.4.1 | `litematica-ai-builder-1.11.0+mc26.4.1.jar` |
-| 26.3 | `litematica-ai-builder-1.11.0+mc26.3.jar` |
-| 26.2 | `litematica-ai-builder-1.11.0+mc26.2.jar` |
-| 26.1 to 26.1.2 | `litematica-ai-builder-1.11.0+mc26.1.2.jar` |
-| 1.21.11 | `litematica-ai-builder-1.11.0+mc1.21.11.jar` |
-| 1.21.9, 1.21.10 | `litematica-ai-builder-1.11.0+mc1.21.10.jar` |
-| 1.21.6 to 1.21.8 | `litematica-ai-builder-1.11.0+mc1.21.8.jar` |
-| 1.21.5 | `litematica-ai-builder-1.11.0+mc1.21.5.jar` |
-| 1.21.4 | `litematica-ai-builder-1.11.0+mc1.21.4.jar` |
-| 1.21.2, 1.21.3 | `litematica-ai-builder-1.11.0+mc1.21.3.jar` |
-| 1.21, 1.21.1 | `litematica-ai-builder-1.11.0+mc1.21.1.jar` |
-| 1.20.5, 1.20.6 | `litematica-ai-builder-1.11.0+mc1.20.6.jar` |
-| 1.20.3, 1.20.4 | `litematica-ai-builder-1.11.0+mc1.20.4.jar` |
-| 1.20.2 | `litematica-ai-builder-1.11.0+mc1.20.2.jar` |
-| 1.20, 1.20.1 | `litematica-ai-builder-1.11.0+mc1.20.1.jar` |
+| 26.4, 26.4.1 | `litematica-ai-builder-1.11.1+mc26.4.1.jar` |
+| 26.3 | `litematica-ai-builder-1.11.1+mc26.3.jar` |
+| 26.2 | `litematica-ai-builder-1.11.1+mc26.2.jar` |
+| 26.1 to 26.1.2 | `litematica-ai-builder-1.11.1+mc26.1.2.jar` |
+| 1.21.11 | `litematica-ai-builder-1.11.1+mc1.21.11.jar` |
+| 1.21.9, 1.21.10 | `litematica-ai-builder-1.11.1+mc1.21.10.jar` |
+| 1.21.6 to 1.21.8 | `litematica-ai-builder-1.11.1+mc1.21.8.jar` |
+| 1.21.5 | `litematica-ai-builder-1.11.1+mc1.21.5.jar` |
+| 1.21.4 | `litematica-ai-builder-1.11.1+mc1.21.4.jar` |
+| 1.21.2, 1.21.3 | `litematica-ai-builder-1.11.1+mc1.21.3.jar` |
+| 1.21, 1.21.1 | `litematica-ai-builder-1.11.1+mc1.21.1.jar` |
+| 1.20.5, 1.20.6 | `litematica-ai-builder-1.11.1+mc1.20.6.jar` |
+| 1.20.3, 1.20.4 | `litematica-ai-builder-1.11.1+mc1.20.4.jar` |
+| 1.20.2 | `litematica-ai-builder-1.11.1+mc1.20.2.jar` |
+| 1.20, 1.20.1 | `litematica-ai-builder-1.11.1+mc1.20.1.jar` |
 
 Versions before 1.20 are not supported.
 
