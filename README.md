@@ -1,6 +1,6 @@
 # Claude Litematics for Minecraft
 
-Create **litematics** with Claude, from the Minecraft chat. A litematic (`.litematic` file) is a build that the [Litematica](https://github.com/maruohon/litematica) mod shows as a hologram in your world.
+An **AI builder for Minecraft**: a Fabric mod to create **litematics** with Claude, from the in-game chat. A litematic (`.litematic` file, also called a Litematica schematic) is a build that the [Litematica](https://github.com/maruohon/litematica) mod shows as a hologram in your world.
 
 > `/claude create a cyberpunk tower around the cactus farm`
 
