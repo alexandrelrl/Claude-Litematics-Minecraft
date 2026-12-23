@@ -1,8 +1,10 @@
 package aibuilder;
 
+import net.minecraft.class_2561;
 import net.minecraft.class_310;
 import net.minecraft.class_327;
 import net.minecraft.class_332;
+import net.minecraft.class_5481;
 
 import java.util.List;
 import java.util.Locale;
@@ -55,6 +57,18 @@ public final class Popup {
 
     /** The dashboard of the menu, in the given space. */
     static void panel(class_332 g, int x, int y, int w, int h) {
+        if (!Progress.any()) { // nothing built since the game started, or a plain question
+            forget();
+            frame(g, x, y, w, h);
+            class_327 font = class_310.method_1551().field_1772;
+            g.method_51433(font, "Dashboard", x + PAD, y + PAD, YELLOW, true);
+            int line = y + PAD + 15;
+            for (class_5481 l : font.method_1728(class_2561.method_43470("The progress of your next build will show here."), w - PAD * 2)) {
+                g.method_35720(font, l, x + PAD, line, GRAY);
+                line += LINE;
+            }
+            return;
+        }
         Progress.Sheet s = Progress.sheet();
         // The picture takes the height that the text leaves.
         int room = h - (PAD * 2 + 22 + 8 + LINE * 3 + 5 + rows(s) * LINE) - 1;

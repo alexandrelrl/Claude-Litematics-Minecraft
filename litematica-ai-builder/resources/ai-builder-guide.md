@@ -64,7 +64,7 @@ Press **J** in game, or type `/claude menu`. It is the same conversation as with
 - **Pictures and 3D models**: click "Add files..." or drop them on the window, up to 8 per message. Pictures: PNG, JPG, GIF, BMP. 3D models: OBJ, STL, GLB, glTF (they need Python). Claude looks at them, analyzes them and can reproduce them in blocks. Without a text, the message asks to reproduce them.
 - **3D previews**: Claude shows its build in 3D, with the textures of the game. Drag to turn it, click it to enlarge it. In large: right-drag to move, wheel to zoom.
 - **Conversations**: each one has its tab on the left. "+ New conversation" starts one, a click on a tab goes back to it, and its "x", clicked twice, deletes it for good. In a small window, the "Chats" button shows this list over the messages. You can leave a conversation while Claude is working in it, for a new one or an old one: Claude goes on, its answer is waiting in its tab, marked "new". It answers one request at a time, and the conversation where it works can only be deleted once it has finished, or after "Stop". They are kept when you close the game, without their pictures and 3D previews. Deleting one also deletes what Claude Code kept of it on your PC, but not your constructions.
-- **Preview first**: when it is on, Claude shows each build and creates nothing until you click "Create the hologram" or approve it in words. When it is off, the hologram appears straight away, as with `/claude`.
+- **Preview first**: when it is on, Claude shows each build and creates nothing until you click "Create the hologram" or approve it in words. It also applies to `/claude`: the "Open" button in the chat shows the preview. When it is off, the hologram appears straight away.
 
 To change the key: Options, Controls, Key Binds, "Claude chat menu" in the Miscellaneous category.
 
@@ -120,7 +120,7 @@ Examples:
 
 While Claude works on a build, the menu (J) shows a dashboard beside the conversation: the progress, the current step, the time, the model turning in 3D, its size, the best rate measured, the number of trials, versions and web pages, and the share of your Claude plan already used over 5 hours.
 
-- The "Dashboard" button of the menu hides or shows it. In a narrow window, the progress stays in the title bar only.
+- The "Dashboard" button of the menu hides or shows it, even before the first build. In a narrow window, the progress stays in the title bar only.
 - `/claude popup detailed`, `compact` or `bar` also shows the progress over the game, outside the menu. With the game's chat open, the minus and plus buttons reduce and open it.
 - `/claude popup off`, the default, hides it.
 
@@ -185,7 +185,7 @@ In game: `/claude settings`. A change applies from the next request on. Everythi
 | `worldAccess` | `true` = Claude can see the loaded blocks and your position |
 | `popup` | progress over the game: `detailed`, `compact`, `bar` or `off` |
 | `autoPlace` | `true` = show the hologram automatically |
-| `previewFirst` | `true` = from the chat menu, show a 3D preview and wait for your approval |
+| `previewFirst` | `true` = show a 3D preview and wait for your approval |
 
 ## Common problems
 

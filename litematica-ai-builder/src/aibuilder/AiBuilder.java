@@ -61,7 +61,7 @@ public final class AiBuilder implements ClientModInitializer {
         String hud = "off";
         /** The dashboard of the request is shown beside the conversation in the menu. */
         boolean dashboard = true;
-        /** From the menu, Claude shows a 3D preview and waits before creating a hologram. */
+        /** Claude shows a 3D preview and waits before creating a hologram. */
         boolean previewFirst = true;
     }
 
@@ -245,13 +245,13 @@ public final class AiBuilder implements ClientModInitializer {
                 background(() -> goBack(text.substring(6).trim()));
             }
         } else {
-            submit(request, List.of(), false);
+            submit(request, List.of());
         }
         return true;
     }
 
     /** @return false when Claude is already working */
-    static boolean submit(String request, List<Attachment> files, boolean menu) {
+    static boolean submit(String request, List<Attachment> files) {
         if (busy) {
             error("Claude is already working: wait for the answer or type /claude stop.");
             return false;
@@ -271,7 +271,7 @@ public final class AiBuilder implements ClientModInitializer {
         for (Attachment a : files) Transcript.add(new Transcript.Entry(Transcript.Kind.PLAYER, null, null, Picture.of(a)));
         info("Claude is thinking...");
         Conversation.current().save();
-        background(() -> work(request, files, menu && config.previewFirst));
+        background(() -> work(request, files, config.previewFirst));
         return true;
     }
 
