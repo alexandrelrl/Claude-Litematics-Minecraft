@@ -1,5 +1,6 @@
 """Build: the construction in progress. x = east, y = up, z = south. A facade faces south by default."""
 import contextlib
+import copy
 import json
 import math
 import random
@@ -10,13 +11,39 @@ from collections import Counter
 from pathlib import Path
 
 from . import blocks as B
-from . import nbt
+from . import nbt, redstone
 from .blocks import AIR, BlockError, State, state
 from .connect import finalize
 from .geometry import noise, seed_of, spline
 
 _TURN = {"south": 0, "west": 1, "north": 2, "east": 3}
 LITEMATIC_VERSION = 7
+# blocks whose item to gather has another name, or that have none
+_ITEM = {"redstone_wire": "redstone", "redstone_wall_torch": "redstone_torch", "tripwire": "string", "kelp_plant": "kelp", "wheat": "wheat_seeds", "carrots": "carrot",
+         "potatoes": "potato", "beetroots": "beetroot_seeds", "melon_stem": "melon_seeds", "pumpkin_stem": "pumpkin_seeds", "sweet_berry_bush": "sweet_berries",
+         "cocoa": "cocoa_beans", "bamboo_sapling": "bamboo", "farmland": "dirt", "dirt_path": "dirt", "water_cauldron": "cauldron", "lava_cauldron": "cauldron",
+         "powder_snow_cauldron": "cauldron", "cave_vines": "glow_berries"}
+_NO_ITEM = ("piston_head", "moving_piston", "nether_portal", "end_portal", "bubble_column", "fire", "soul_fire", "cave_vines_plant", "attached_melon_stem", "attached_pumpkin_stem")
+
+
+def _by_hand(block, st, props):
+    """Is the state that depends on the neighbors (lantern, dust, rail) given by hand?"""
+    keys = ("hanging",) if "hanging" in st.props else redstone.H + ("power",) if st.name == "redstone_wire" else ("shape",) if st.name.endswith("rail") else ()
+    if not keys:
+        return False
+    if any(k in props or isinstance(block, str) and k + "=" in block for k in keys):
+        return True
+    return isinstance(block, State) and "hanging" not in keys and st is not state(st.name) and st.props.get("shape") not in ("north_south", "east_west")       # module or file already connected
+
+
+def _turned(e, k, axis):
+    """Turns the gaze of an entity like the module that carries it."""
+    r = e.get("Rotation")
+    if r:
+        yaw = float(r[0])
+        yaw = -yaw if axis == "x" else 180 - yaw if axis == "z" else yaw
+        e["Rotation"] = nbt.List([nbt.Float((yaw + 90 * k) % 360), nbt.Float(r[1])], 5)
+    return e
 
 
 class Build:
@@ -37,6 +64,8 @@ class Build:
         s.terrain = None     # world capture (Build in absolute coordinates), see site()
         s.dimension = None   # set = the coordinates of the build are those of the world
         s.guarded = []
+        s.scenarios = []     # see expect()
+        s.sheet = {}         # see farm()
         s.rng = random.Random(seed)
 
     # --- parts -----------------------------------------------------------
@@ -78,6 +107,7 @@ class Build:
         s.tiles = {sh(p): v for p, v in s.tiles.items()}
         s.dirty = {sh(p) for p in s.dirty}
         s.explicit = {sh(p) for p in s.explicit}
+        s.scenarios = [(n, [{sh(p): v for p, v in x.items()} for x in c], [sh(p) for p in on], [sh(p) for p in no]) for n, c, on, no in s.scenarios]
         for e in s.entities:
             e["Pos"] = list(sh(e["Pos"]))
         s.rev += 1
@@ -103,7 +133,8 @@ class Build:
         s.rev += 1
         s.dirty.add(p)
         s.tiles.pop(p, None)
-        if "hanging" in props or (isinstance(block, str) and "hanging=" in block):
+        s.explicit.discard(p)
+        if _by_hand(block, st, props):
             s.explicit.add(p)
         if s._part:
             s.parts[p] = s._part
@@ -240,7 +271,22 @@ class Build:
                 a = -a
             for _ in range(k):
                 a, c = -c, a
-            s.tiles[(x + a, y + b, z + c)] = t
+            s.tiles[(x + a, y + b, z + c)] = copy.deepcopy(t)
+        def at(p):
+            a, b, c = p
+            a = -a if flip else a
+            for _ in range(k):
+                a, c = -c, a
+            return x + a, y + b, z + c
+        for n, steps, on, no in other.scenarios:
+            s.scenarios.append((n, [{at(p): v for p, v in q.items()} for q in steps], [at(p) for p in on], [at(p) for p in no]))
+        for e in other.entities:
+            a, b, c = e["Pos"]
+            if flip:
+                a = 1 - a
+            for _ in range(k):
+                a, c = 1 - c, a
+            s.entities.append(_turned({**copy.deepcopy(e), "Pos": [x + a, y + b, z + c]}, k, "x" if flip else None))
         return s
 
     def mirror(s, axis="x", at=0.0, part=None):
@@ -251,8 +297,18 @@ class Build:
                 q = list(p)
                 q[i] = int(2 * at - p[i])
                 old, s._part = s._part, s.parts.get(p)
+                tile = s.tiles.get(p)
                 s.set(*q, B.mirror(st, axis))
+                if tile:
+                    s.tiles[tuple(q)] = copy.deepcopy(tile)
                 s._part = old
+        if not part:
+            for e in list(s.entities):
+                if e["Pos"][i] < at + .5:
+                    q = list(e["Pos"])
+                    q[i] = 2 * at + 1 - q[i]
+                    if q[i] != e["Pos"][i]:
+                        s.entities.append(_turned({**copy.deepcopy(e), "Pos": q}, 0, axis))
         return s
 
     def sign(s, x, y, z, block, lines, color="black", glowing=False, **props):
@@ -262,6 +318,33 @@ class Build:
         new = B.data_version(s.mc) >= 4325
         face = lambda t: {"messages": nbt.List([v if new else json.dumps(v, ensure_ascii=False) for v in t], 8), "color": color, "has_glowing_text": nbt.Byte(glowing)}
         s.tiles[(x, y, z)] = {"id": "minecraft:hanging_sign" if "hanging" in block else "minecraft:sign", "is_waxed": nbt.Byte(1), "front_text": face(txt), "back_text": face([""] * 4)}
+        return s
+
+    # --- contents, entities, mechanisms ------------------------------------------
+    def container(s, x, y, z, block, items=(), **props):
+        """Filled container: items = [("cactus", 41), ("stick", 1)], one slot each. In survival, the player fills it."""
+        s.set(x, y, z, block, **props)
+        name = s.get(x, y, z).name
+        new = B.data_version(s.mc) >= 3837
+        l = [{"Slot": nbt.Byte(i), "id": n if ":" in n else "minecraft:" + n, **({"count": nbt.Int(k)} if new else {"Count": nbt.Byte(k)})} for i, (n, k) in enumerate(items) if k]
+        s.tiles[(x, y, z)] = {"id": "minecraft:" + name, "Items": nbt.List(l, 10)}
+        return s
+
+    def entity(s, name, x, y, z, **data):
+        """Entity (villager, hopper_minecart, item_frame...). x, y, z are decimal. Pasted in creative only: in survival, the player brings it."""
+        s.entities.append({"id": name if ":" in name else "minecraft:" + name, "Pos": [float(x), float(y), float(z)], **data})
+        return s
+
+    def expect(s, name, changes, on=(), off=()):
+        """Scenario checked by save(): after these changes, the `on` blocks must be active and the `off` blocks inactive.
+        b.expect("lever down", {(0, 1, 0): {"powered": True}}, on=[(5, 1, 0)]); content: {(0, 2, 0): {"items": [42, 1, 1, 1, 1]}}.
+        A list of changes is played step by step (press, then release)."""
+        s.scenarios.append((name, [dict(c) for c in (changes if isinstance(changes, (list, tuple)) else [changes])], [tuple(p) for p in on], [tuple(p) for p in off]))
+        return s
+
+    def farm(s, **sheet):
+        """Data sheet required with b.spec(kind="farm"); see audit.SHEET."""
+        s.sheet = sheet
         return s
 
     # --- measures --------------------------------------------------------------
@@ -299,16 +382,25 @@ class Build:
         c = Counter()
         for _, st in s.solid():
             p = st.props
-            if p.get("half") == "upper" or p.get("part") == "head":
+            if p.get("half") == "upper" or p.get("part") == "head" or st.name in _NO_ITEM or st.name in ("water", "lava") and p.get("level", "0") != "0":
+                continue
+            if st.name in _ITEM:
+                c[_ITEM[st.name]] += 1
                 continue
             n = {"wall_torch": "torch", "soul_wall_torch": "soul_torch", "water": "water_bucket", "lava": "lava_bucket"}.get(st.name, st.name)
             n = n.replace("_wall_sign", "_sign").replace("_wall_hanging_sign", "_hanging_sign").replace("_wall_banner", "_banner")
             c[n] += 2 if p.get("type") == "double" else int(p.get("candles", p.get("layers", 1)))
+        for t in s.tiles.values():
+            for i in t.get("Items", ()):
+                c[i["id"].split(":")[-1]] += int(i.get("count", i.get("Count", 1)))
+        for e in s.entities:
+            c[e.get("id", "?").split(":")[-1] + " (entity)"] += 1
         return c
 
     def finalize(s):
         """Connects fences, panes, walls, corner stairs and doors. Called by save()."""
         finalize(s.blocks, s.dirty, s.explicit)
+        redstone.wires(s)
         s.dirty = set()
         s.rev += 1
         return s
@@ -348,7 +440,7 @@ class Build:
         if materials:
             txt = path.with_name(path.stem + "_materials.txt")
             m = s.materials()
-            txt.write_text(f"{s.name}: {sum(m.values())} blocks\n\n" + "\n".join(f"{n:>7}  ({n // 64:>3} x 64 + {n % 64:>2})  {b}" for b, n in m.most_common()) + "\n", "utf-8")
+            txt.write_text(f"{s.name}: {sum(m.values())} items to gather\n\n" + "\n".join(f"{n:>7}  ({n // 64:>3} x 64 + {n % 64:>2})  {b}" for b, n in m.most_common()) + "\n", "utf-8")
             out.append(txt)
         _utf8()
         print(audit.text(rep, s))

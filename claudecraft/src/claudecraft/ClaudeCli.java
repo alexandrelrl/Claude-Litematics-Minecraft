@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-/** Runs the locally installed Claude Code in non-interactive mode. Its own tools are off; only the bundled Studio may be added. */
+/** Runs the locally installed Claude Code in non-interactive mode. Of its own tools only web search and fetch are on; the bundled Studio may be added. */
 public final class ClaudeCli {
     public static class Failure extends Exception {
         public Failure(String message) { super(message); }
@@ -31,7 +31,7 @@ public final class ClaudeCli {
         Lost() { super("Claude no longer has this conversation."); }
     }
 
-    private static final int TIMEOUT_MINUTES = 30;
+    private static final int TIMEOUT_MINUTES = 60;
 
     private final Path workDir;
     private volatile Process process;
@@ -98,9 +98,14 @@ public final class ClaudeCli {
         Files.writeString(system, systemPrompt);
 
         List<String> cmd = new ArrayList<>(List.of(exe.toString(), "-p", "--output-format", "stream-json", "--verbose",
-                "--tools", "", "--strict-mcp-config", "--disable-slash-commands",
+                "--tools", "WebSearch,WebFetch", "--strict-mcp-config", "--disable-slash-commands",
                 "--system-prompt-file", system.toString()));
-        if (mcpConfig != null) cmd.addAll(List.of("--mcp-config", mcpConfig.toString(), "--allowedTools", "mcp__litematica"));
+        String allowed = "WebSearch,WebFetch";
+        if (mcpConfig != null) {
+            cmd.addAll(List.of("--mcp-config", mcpConfig.toString()));
+            allowed += ",mcp__litematica";
+        }
+        cmd.addAll(List.of("--allowedTools", allowed));
         if (model != null && !model.isBlank()) cmd.addAll(List.of("--model", model));
         if (effort != null && !effort.isBlank()) cmd.addAll(List.of("--effort", effort));
         String session = Conversation.current().session;
@@ -201,6 +206,7 @@ public final class ClaudeCli {
                     JsonObject event = JsonParser.parseString(line).getAsJsonObject();
                     String type = event.get("type").getAsString();
                     if (type.equals("result")) result = line;
+                    if (type.equals("rate_limit_event")) Progress.plan(event);
                     if (type.equals("system") && event.has("session_id")) onSession.accept(event.get("session_id").getAsString());
                     if (!type.equals("assistant")) continue;
                     for (JsonElement e : event.getAsJsonObject("message").getAsJsonArray("content")) {

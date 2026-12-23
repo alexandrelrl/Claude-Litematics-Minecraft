@@ -26,11 +26,13 @@ The mod has its own version number. This one is made for Minecraft 1.21.11.
 
 - **Builds as holograms**: Claude writes the build, looks at images of the result and corrects it before delivering. It does not place or break any block.
 - **Chat menu** (J key, can be changed): long messages, pictures and 3D models to reproduce, and a 3D preview you can turn before anything is created.
+- **Farms, circuits and duplications**: Claude works out the mechanism, tries the machine in a private test server if you allow it, measures its rate and improves it, as far as the game allows.
+- **Dashboard**: in the menu, the step, the time and the best rate, with the machine turning in 3D.
 - **Several conversations**: one tab each in the menu, to create, reopen and delete them. They are kept when the game closes.
 - **Adapted to the place**: it looks for the spot you mention among the loaded blocks and builds around it.
 - **Versions**: a change replaces the old hologram, and you can go back.
 - **Litematic management**: load, move, unload, delete. Each deletion asks for your confirmation in a popup and goes through a trash.
-- **Model and effort**: chosen automatically for each request, or imposed by you.
+- **Model**: chosen automatically for each request, or imposed by you. The effort is yours to set.
 - **Pictures and 3D models**: pixel art, and conversion of OBJ, STL or GLB files into blocks.
 
 Claude answers in the language you write in.

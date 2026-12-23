@@ -13,20 +13,63 @@ import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE / "scripts"))
-from litebuild import Build, audit, blocks, render, world  # noqa: E402
+sys.path[:0] = [str(HERE), str(HERE / "scripts")]
+import trial as trials  # noqa: E402
+from litebuild import Build, audit, blocks, redstone, render, world  # noqa: E402
 
 WORKSHOP, LITEMATICS, IMAGES = (Path(p).resolve() for p in sys.argv[1:4])
 CAPTURES, BRIDGE = WORKSHOP / "_captures", WORKSHOP.parent / "bridge.json"
 TIMEOUT = 180
-GUIDES = {"api": "references/api.md", "composition": "references/composition.md", "styles": "references/styles.md",
+GUIDES = {"api": "references/api.md", "method": "references/method.md", "redstone": "references/redstone.md", "catalog": "references/catalog.md", "composition": "references/composition.md", "styles": "references/styles.md",
           "organic": "references/organic.md", "pixelart-3d": "references/pixelart-3d.md",
-          "example-house": "examples/medieval_house.py", "example-tower": "examples/cyberpunk_tower.py", "example-dragon": "examples/dragon_island.py"}
+          "example-house": "examples/medieval_house.py", "example-tower": "examples/cyberpunk_tower.py", "example-dragon": "examples/dragon_island.py",
+          "example-mob-farm": "examples/mob_farm.py", "example-creeper-farm": "examples/creeper_farm.py", "example-slime-farm": "examples/slime_farm.py",
+          "example-villager-breeder": "examples/villager_breeder.py", "example-iron-farm": "examples/iron_farm.py", "example-plant-farm": "examples/plant_farm.py",
+          "example-wool-farm": "examples/wool_farm.py", "example-chicken-farm": "examples/chicken_farm.py", "example-honey-farm": "examples/honey_farm.py",
+          "example-gold-farm": "examples/gold_farm.py", "example-crop-farm": "examples/crop_farm.py",
+          "example-tnt-duper": "examples/tnt_duper.py", "example-item-duper": "examples/item_duper.py"}
 VIEWS = "iso-SE iso-SW iso-NW iso-NE night-SE night-SW night-NW night-NE south north east west top, or y=12 for a section plan"
 
 
 class Problem(Exception):
     pass
+
+
+# --- progress popup of the mod ---------------------------------------------------
+progress = {}
+
+
+def tell(**values):
+    """What the popup of the mod shows about the machine in progress."""
+    progress.update(values)
+    tmp = WORKSHOP / "progress.tmp"
+    try:
+        tmp.write_text(json.dumps(progress, ensure_ascii=False), "utf-8")
+        tmp.replace(WORKSHOP / "progress.json")
+    except OSError:
+        pass                                                          # being read by the game: the next one will pass
+
+
+def built(d):
+    rep = json.loads((d / "report.json").read_text("utf-8"))
+    copy = WORKSHOP / "progress.copy"                                 # the mod draws it while Claude goes on
+    try:
+        shutil.copyfile(d / "plan.litematic", copy)
+        copy.replace(WORKSHOP / "progress.litematic")
+    except OSError:
+        pass                                                          # being read by the game: the next one will pass
+    tell(name=rep.get("name") or d.name, size=rep["size"], blocks=rep["blocks"], version=progress.get("version", 0) + 1)
+
+
+def measured(text, steps):
+    """Best rate among the trials. A trial with summoned mobs says nothing about the rate."""
+    if any("summon" in c for s in steps for c in s.get("do", ())):
+        return
+    for part in text.split("\n\n==="):
+        rates = [(int(n), item) for item, n in re.findall(r"^  (\w+): .*-> mean (\d+)/h", part, re.M)]
+        if rates and max(rates)[0] > progress.get("rate", 0):
+            n, item = max(rates)
+            tell(rate=n, item=item.replace("_", " "), first=progress.get("first", n))
 
 
 # --- workshop ------------------------------------------------------------------
@@ -91,6 +134,7 @@ def run(d):
     text = "\n".join(l for l in text.splitlines() if not l.startswith("Files:"))[-9000:]
     if r.returncode or not (d / "report.json").exists():
         raise Problem(text or f"The script stopped (code {r.returncode}).")
+    built(d)
     return [{"type": "text", "text": text}, picture(render.preview_path(out))] + ([picture(site)] if site.exists() else [])
 
 
@@ -181,6 +225,11 @@ def view(name=None, file=None, terrain=None, views=None, zone=None):
     return [{"type": "text", "text": f"{info}\n({axes})"}, picture(png)]
 
 
+def states(name=None, file=None, terrain=None, zone=None):
+    b, axes = source(name, file, terrain)
+    return f"({axes})\n" + redstone.listing(b, zone)
+
+
 def compare(name, zone=None):
     d = folder(name)
     if not index(d)["versions"]:
@@ -214,6 +263,24 @@ def colors(colors, count=6, families=None):
     if len(colors) == 2:
         return " -> ".join(blocks.ramp(colors[0], colors[1], count, families))
     return "\n".join(f"{c}: " + ", ".join(blocks.nearest(blocks.color_of(c), count, families)) for c in colors)
+
+
+def trial(names, minutes=20, samples=4, player=None, steps=(), dimension="overworld", biome="plains", y=None, mode="creative"):
+    builds = {slug(n): latest(folder(n)) for n in names[:3]}
+    args = dict(minutes=min(max(0, minutes), 1200), samples=min(max(1, samples), 12), player=player, steps=steps, dimension=dimension, biome=biome, y=y, mode=mode)
+    text = trials.together(builds, WORKSHOP.parent / "trials", **args)
+    measured(text, steps)
+    for n in builds:                                                  # what deliver() says about the machine depends on it
+        if f"=== {n} ===\nFAILED" not in text:
+            with (WORKSHOP / n / "tried.txt").open("a", encoding="utf-8") as f:
+                f.write(trials.fingerprint(builds[n]) + "\n")
+    return text
+
+
+def tried(b):
+    """Whether these exact blocks ran in a trial, under this name or another (a test copy)."""
+    mark = trials.fingerprint(b)
+    return any(mark in f.read_text("utf-8").split() for f in WORKSHOP.glob("*/tried.txt"))
 
 
 def holograms():
@@ -321,14 +388,26 @@ def hand_over(o):
 
 def deliver(name):
     d = folder(name)
-    latest(d)
+    b = latest(d)
     rep = json.loads((d / "report.json").read_text("utf-8"))
     if rep["errors"]:
         raise Problem("Delivery refused, errors remain:\n" + "\n".join(rep["errors"]))
     shutil.copy2(d / "plan.litematic", d / "delivery.litematic")       # frozen: a later attempt does not change what is delivered
     shutil.copy2(d / "build.py", d / "delivery.py")
     hand_over({"construction": d.name, "name": rep["name"], "size": rep["size"], "blocks": rep["blocks"], "min": rep["min"], "dimension": rep.get("dimension")})
-    return "Delivered. As soon as your answer is complete, the mod will show the hologram" + (" in place of the old one, kept in the history." if index(d)["versions"] else ".")
+    return ("Delivered. As soon as your answer is complete, the mod will show the hologram"
+            + (" in place of the old one, kept in the history." if index(d)["versions"] else ".") + facts(b, rep))
+
+
+def facts(b, rep):
+    """What the answer must say about a machine."""
+    note = ""
+    if rep.get("sheet") or rep.get("to_prepare") or rep.get("mechanism"):
+        note = ("\nThis exact version ran in a trial: give the measured rate." if tried(b) else "\nThis exact version never ran in a trial: say so.")
+        note += ("\nTo tell the player, in short: rate and bottleneck, place and position to stand at, items to put in the filters, "
+                "entities to bring, starting state of the controls, and what has not been tried in game. Sheet: "
+                + json.dumps({**rep.get("sheet", {}), **rep.get("to_prepare", {})}, ensure_ascii=False))
+    return note
 
 
 def preview(name=None, file=None):
@@ -338,7 +417,7 @@ def preview(name=None, file=None):
     if not name:
         raise Problem("Give name or file.")
     d = folder(name)
-    latest(d)
+    b = latest(d)
     rep = json.loads((d / "report.json").read_text("utf-8"))
     if rep["errors"]:
         raise Problem("Preview refused, errors remain:\n" + "\n".join(rep["errors"]))
@@ -346,7 +425,7 @@ def preview(name=None, file=None):
     shutil.copy2(d / "build.py", d / "preview.py")
     world.ask(BRIDGE, "preview", construction=d.name, name=rep["name"], size=rep["size"], blocks=rep["blocks"], min=rep["min"],
               **({"dimension": rep["dimension"]} if rep.get("dimension") else {}))
-    return ("The player sees it in 3D in the chat menu, with a button that creates the hologram. If they must approve it first, end your answer here, without deliver.")
+    return ("The player sees it in 3D in the chat menu, with a button that creates the hologram. If they must approve it first, do not call deliver." + facts(b, rep))
 
 
 S = lambda d: {"type": "string", "description": d}
@@ -356,7 +435,7 @@ FILES = {"type": "array", "items": FILE, "minItems": 1}
 NAME = S("short, stable name of the construction, e.g. inn")
 TOOLS = [
     (guide, "Reads a Litematica Studio guide. Do it before the first construction: api, then composition and styles (building), "
-            "organic (creature, tree, terrain) or pixelart-3d.", {"guide": {"type": "string", "enum": list(GUIDES)}}, ["guide"]),
+            "organic (creature, tree, terrain), pixelart-3d, or method then redstone (circuit, farm, duplication), and catalog (which farms exist and their wiki pages). The example-...-farm, example-villager-breeder and example-...-duper are worked cases.", {"guide": {"type": "string", "enum": list(GUIDES)}}, ["guide"]),
     (build, "Saves and runs a complete litebuild Python script, then returns the audit and a sheet of images to examine. "
             "The script ends with b.save(), without a path.", {"name": NAME, "script": S("complete Python code"),
       "replace": {"type": "boolean", "description": "true to rewrite entirely a construction already delivered under this name, at the player's request"}}, ["name", "script"]),
@@ -366,6 +445,23 @@ TOOLS = [
     (read_script, "Reads the script of a construction.", {"name": NAME}, ["name"]),
     (view, "Renders images of a construction of the workshop (name), of a litematic of the player (file) or of a world capture (terrain). Views: " + VIEWS + ".",
      {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "views": {"type": "array", "items": {"type": "string"}}, "zone": ZONE}, []),
+    (states, "Lists the exact states (facing, delay, mode, contents, entities) of the orientable blocks, layer by layer. Read it for any circuit: the image does "
+             "not show every orientation.", {"name": NAME, "file": S("path given by the files tool"), "terrain": S("name of a capture"), "zone": ZONE}, []),
+    (trial, "Runs constructions of the workshop in a real Minecraft server (private, empty void world, thrown away) and reports what happened: items per hour in the "
+            "empty chests and barrels, items on the ground, entities and where they are, blocks that broke or moved. This is how a farm or a circuit is proven, and how the "
+            "cause of a failure is found. 20 game minutes take about 10 to 60 real seconds; 200 real seconds at most, start of the server included. The game is 1.21.11: game rules are in snake_case (advance_time), and selectors take no ~ (write execute positioned ~x ~y ~z if entity @e[dx=...,dy=...,dz=...]). Up to 3 variants run at the same time with the same settings, each alone in its own server: nothing is shared between them, not even the mob cap. The lowest corner of the script stands on the corner of a chunk, and its first 32 x 32 blocks are slime chunks (slimes need world Y below 40: give y).",
+     {"names": {"type": "array", "items": NAME, "minItems": 1, "maxItems": 3},
+      "minutes": {"type": "number", "description": "game minutes to measure after the steps (60 = one hour of play, 20 = one Minecraft day); 0 = steps only"},
+      "samples": {"type": "integer", "description": "number of equal parts, to see whether the rate holds; 4 by default"},
+      "player": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "description": "place of a simulated player who stands still, in coordinates of the "
+                 "script. Without it, no player: natural spawning needs one."},
+      "steps": {"type": "array", "description": "played in order before the measurement", "items": {"type": "object", "additionalProperties": False, "properties": {
+          "do": {"type": "array", "items": {"type": "string"}, "description": "commands, ~x ~y ~z = coordinates of the script. E.g. \"use ~0 ~2 ~0\" (the player right-clicks: lever, "
+                 "button), \"execute as @e[type=chicken] run data get entity @s Pos\", \"data get block ~1 ~0 ~0\", \"summon item ~.5 ~3 ~.5 {Item:{id:egg,count:16}}\""},
+          "ticks": {"type": "integer", "minimum": 0, "description": "game ticks to wait afterwards"},
+          "times": {"type": "integer", "minimum": 1, "description": "repeat the step, e.g. to follow a machine tick by tick"}}}},
+      "dimension": {"type": "string", "enum": ["overworld", "the_nether", "the_end"]}, "biome": S("biome of the whole overworld, plains by default"),
+      "y": {"type": "integer", "description": "world Y of the script's y=0, if the height matters"}, "mode": {"type": "string", "enum": ["creative", "survival"]}}, ["names"]),
     (preview, "Shows the player a 3D view they can turn, in the chat menu: a construction of the workshop (name), with a button to create it, "
               "or one of their litematics (file). Creates nothing. To look at a build yourself, use view.", {"name": NAME, "file": FILE}, []),
     (compare, "Compares the current version with the last delivered one; zone = where changes were requested.", {"name": NAME, "zone": ZONE}, ["name"]),
@@ -395,7 +491,8 @@ TOOLS = [
     (delete, "Deletes files from the litematics folder, with their holograms, if the player answers Yes to the popup the game shows them. All files in a single call. "
              "They go to a trash from which recover brings them back. Only the ones the player has pointed out.", {"files": FILES}, ["files"]),
     (recover, "Undoes a deletion: puts the files back. Without a number, the last one.", {"number": {"type": "integer", "minimum": 1}}, []),
-    (deliver, "Hands the finished construction to the player: the mod installs it in Litematica. Refused if errors remain.", {"name": NAME}, ["name"]),
+    (deliver, "Hands the construction to the player: the mod installs it in Litematica when your answer is complete. Refused if errors remain. "
+              "Can be called again with a better version: the last one counts.", {"name": NAME}, ["name"]),
 ]
 BY_NAME = {f.__name__: f for f, *_ in TOOLS}
 
@@ -408,7 +505,7 @@ def call(params):
             raise Problem(f"Unknown tool: {params.get('name')}")
         r = fn(**(params.get("arguments") or {}))
         return {"content": r if isinstance(r, list) else [{"type": "text", "text": r}], "isError": False}
-    except (Problem, world.WorldError) as e:
+    except (Problem, world.WorldError, trials.TrialError) as e:
         text = str(e)
     except (TypeError, ValueError, KeyError, OSError) as e:
         text = f"{type(e).__name__}: {e}"
@@ -431,6 +528,8 @@ def handle(m):
 
 
 def main():
+    WORKSHOP.mkdir(parents=True, exist_ok=True)
+    tell()
     out, sys.stdout = sys.stdout.buffer, sys.stderr         # nothing but the protocol on the output
     for line in sys.stdin.buffer:
         try:

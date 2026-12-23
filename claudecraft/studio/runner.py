@@ -29,7 +29,7 @@ sys.path.insert(0, str(HERE / "scripts"))
 import difflib  # noqa: E402,F401
 import fnmatch  # noqa: E402,F401
 import litebuild  # noqa: E402
-from litebuild import audit, blocks, canvas, geometry, kit, render, voxel  # noqa: E402
+from litebuild import audit, blocks, canvas, geometry, kit, rates, render, voxel  # noqa: E402
 
 MAX_BLOCKS = 3_000_000
 BUILTINS = ("abs all any bool callable chr dict divmod enumerate filter float frozenset hash int isinstance iter len list map max min next "
@@ -65,10 +65,14 @@ def verify(tree):
                     bad(n, f'module "{m}" is not available. Allowed modules: {", ".join(sorted(MODULES))}')
             if any(a.startswith("_") for a in names):
                 bad(n, "internal names are forbidden")
+            if isinstance(n, ast.ImportFrom):
+                for a in names:
+                    if a != "*" and not hasattr(MODULES[n.module], a):
+                        bad(n, f'"{a}" does not exist in {n.module}')
 
 
 def facade(name, source, names):
-    m = types.ModuleType(name)
+    m = types.ModuleType("workshop:" + name)       # no namesake in sys.modules: "from x import y" never falls back on it
     for k in names:
         setattr(m, k, getattr(source, k))
     m.__all__ = list(names)
@@ -158,7 +162,10 @@ def main(script, out, litematics, images, captures):
         saved.append(self)
         out.with_name("report.json").write_text(json.dumps({
             "name": self.name, "errors": rep["errors"], "warnings": rep["warnings"], "size": list(self.size()),
-            "blocks": rep["stats"]["blocks"], "min": list(lo), "mc": self.mc, "dimension": self.dimension}, ensure_ascii=False), "utf-8")
+            "blocks": rep["stats"]["blocks"], "min": list(lo), "mc": self.mc, "dimension": self.dimension, "sheet": self.sheet, "to_prepare": {k: v for k, v in (
+                ("contents", sorted({i["id"].split(":")[-1] for t in self.tiles.values() for i in t.get("Items", ())})),
+                ("entities", sorted({str(e.get("id")).split(":")[-1] for e in self.entities}))) if v},
+            "mechanism": self.checks.get("kind") in ("redstone", "farm", "duplication")}, ensure_ascii=False, default=str), "utf-8")
         return rep
 
     Build.__init__, Build.save = init, save
@@ -190,11 +197,12 @@ def main(script, out, litematics, images, captures):
                                               "mix noise rand sphere spline torus union").split()}
     api["kit"] = facade("litebuild.kit", kit, public(kit))
     api["pixel_art"], api["voxelize"] = with_file(voxel.pixel_art), with_file(voxel.voxelize)
-    lb = types.ModuleType("litebuild")
+    api["rates"] = facade("litebuild.rates", rates, public(rates))
+    lb = types.ModuleType("workshop:litebuild")
     vars(lb).update(api)
     lb.__all__ = list(api)
     MODULES.update({
-        "litebuild": lb, "litebuild.kit": api["kit"],
+        "litebuild": lb, "litebuild.kit": api["kit"], "litebuild.rates": api["rates"],
         "math": facade("math", math, [k for k in dir(math) if not k.startswith("_")]),
         "random": facade("random", random, "Random choice choices gauss randint random sample seed shuffle triangular uniform".split()),
         "itertools": facade("itertools", itertools, [k for k in dir(itertools) if not k.startswith("_")]),

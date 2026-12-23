@@ -52,19 +52,24 @@ public final class ClaudeCraft implements ClientModInitializer {
         /** auto (or empty) = Claude picks one for each creation; default = the account's; otherwise the model to use every time. */
         String model = "auto";
         /** auto (or empty) = picked for each creation; default = Claude Code's own; otherwise low, medium, high, xhigh or max. */
-        String effort = "auto";
+        String effort = MEDIUM;
         /** Lets Claude read the loaded blocks and the player's position. */
         boolean worldAccess = true;
         /** Show new builds in Litematica straight away. */
         boolean autoPlace = true;
+        /** Progress popup over the game, outside the menu: detailed, compact, bar or off. */
+        String hud = "off";
+        /** The dashboard of the request is shown beside the conversation in the menu. */
+        boolean dashboard = true;
         /** From the menu, Claude shows a 3D preview and waits before creating a hologram. */
         boolean previewFirst = true;
     }
 
     private static final String DEFAULT = "default";
     private static final String AUTO = "auto";
+    private static final String MEDIUM = "medium";
     private static final List<String> MODELS = List.of(AUTO, "fable", "opus", "sonnet", "haiku", DEFAULT);
-    private static final List<String> EFFORTS = List.of(AUTO, "low", "medium", "high", "xhigh", "max", DEFAULT);
+    private static final List<String> EFFORTS = List.of("low", MEDIUM, "high", "xhigh", "max", DEFAULT);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Pattern BUILD = Pattern.compile("```build\\s*(.*?)```", Pattern.DOTALL);
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
@@ -88,6 +93,8 @@ public final class ClaudeCraft implements ClientModInitializer {
     /** The request being handled, to remember what a preview answers to. */
     private static volatile String current = "";
     private static int previews;
+    /** Whether the request being handled showed the player a construction to approve. */
+    private static volatile boolean previewed;
 
     @Override
     public void onInitializeClient() {
@@ -101,7 +108,9 @@ public final class ClaudeCraft implements ClientModInitializer {
                 Config loaded = GSON.fromJson(Files.readString(configFile), Config.class);
                 if (loaded != null) config = loaded;
                 if ("defaut".equals(config.model)) config.model = DEFAULT; // before the mod was in English
+                if (!Popup.MODES.contains(config.hud)) config.hud = "off";
                 if ("defaut".equals(config.effort)) config.effort = DEFAULT;
+                if (auto(config.effort)) config.effort = MEDIUM; // Claude used to choose it
             } else {
                 saveConfig();
             }
@@ -143,7 +152,7 @@ public final class ClaudeCraft implements ClientModInitializer {
     /** Adds /claude to the client's command tree, for coloring and completion only. */
     public static <S> void addToTree(CommandDispatcher<S> dispatcher) {
         LiteralArgumentBuilder<S> root = LiteralArgumentBuilder.<S>literal("claude").executes(c -> 1);
-        for (String sub : new String[]{"help", "setup", "new", "stop", "settings", "versions", "revert", "recover", "menu", "preview"})
+        for (String sub : new String[]{"help", "setup", "new", "stop", "settings", "versions", "revert", "recover", "trials", "popup", "menu", "preview"})
             root.then(LiteralArgumentBuilder.<S>literal(sub).executes(c -> 1));
         choices(root, "model", MODELS);
         choices(root, "effort", EFFORTS);
@@ -177,6 +186,19 @@ public final class ClaudeCraft implements ClientModInitializer {
             else info("No request in progress.");
         } else if (text.equals("settings") || text.equals("model") || text.equals("effort") || text.equals("world")) {
             settings();
+        } else if (text.matches("trials( (accept|off))?")) {
+            try {
+                if (!text.equals("trials")) studio.trials(text.endsWith("accept"));
+                trials();
+            } catch (IOException e) {
+                error("Not saved: " + e.getMessage());
+            }
+        } else if (text.equals("popup")) {
+            show(gray("[Claude] Progress popup: "));
+            row("Popup", "popup", Popup.MODES, config.hud);
+        } else if (text.matches("popup (" + String.join("|", Popup.MODES) + ")")) {
+            popup(text.substring(6));
+            info("Popup: " + config.hud + ".");
         } else if (text.matches("model \\S+")) {
             String model = text.substring(6).trim();
             if (!model.matches("[A-Za-z0-9._\\[\\]-]+") || model.startsWith("-")) {
@@ -193,8 +215,7 @@ public final class ClaudeCraft implements ClientModInitializer {
                 return true;
             }
             config.effort = effort;
-            changed(effort.equals(AUTO) ? "Effort: auto. Claude will choose for each creation."
-                    : effort.equals(DEFAULT) ? "Effort: the default one." : "Effort: " + effort + ", for every request.");
+            changed(effort.equals(DEFAULT) ? "Effort: the default one." : "Effort: " + effort + ", for every request.");
         } else if (text.matches("world (yes|no)")) {
             config.worldAccess = text.endsWith("yes");
             changed(config.worldAccess ? "Claude sees the blocks loaded around you and your position." : "Claude no longer sees the world.");
@@ -237,7 +258,9 @@ public final class ClaudeCraft implements ClientModInitializer {
         }
         busy = true;
         current = request;
+        previewed = false;
         cli.begin();
+        Progress.begin(request.isBlank() ? "Request" : request, studio.workshop());
         // The game's chat only gets the beginning of a long request; the menu keeps it all.
         String flat = request.replaceAll("\\s+", " "), brief = flat.length() > 200 ? flat.substring(0, 200) + "..." : flat;
         Conversation.current().used(flat.replace("§", ""));
@@ -328,6 +351,7 @@ public final class ClaudeCraft implements ClientModInitializer {
             if (mcp != null) {
                 String[] last = {""};
                 String answer = ask(prompt, files, studioInstructions, choice, mcp, (tool, input) -> {
+                    Progress.tool(tool, input, machine(tool, input));
                     String step = progress(tool);
                     if (step != null && !step.equals(last[0])) info(step);
                     last[0] = step == null ? last[0] : step;
@@ -335,6 +359,7 @@ public final class ClaudeCraft implements ClientModInitializer {
                 Conversation.current().notes.clear();
                 Studio.Delivery d = studio.takeDelivery();
                 say(answer.trim());
+                if (d != null || previewed) Progress.delivered();
                 if (d != null) receive(d, text);
                 return;
             }
@@ -368,6 +393,34 @@ public final class ClaudeCraft implements ClientModInitializer {
         } catch (Exception e) {
             e.printStackTrace();
             error("Error: " + e.getMessage());
+        } finally {
+            Progress.end();
+        }
+    }
+
+    static String popup() {
+        return config.hud;
+    }
+
+    static boolean dashboard() {
+        return config.dashboard;
+    }
+
+    static void toggleDashboard() {
+        config.dashboard = !config.dashboard;
+        try {
+            saveConfig();
+        } catch (IOException e) {
+            System.err.println("[ClaudeCraft] dashboard choice not saved: " + e);
+        }
+    }
+
+    static void popup(String mode) {
+        config.hud = mode;
+        try {
+            saveConfig();
+        } catch (IOException e) {
+            System.err.println("[ClaudeCraft] popup choice not saved: " + e);
         }
     }
 
@@ -381,10 +434,11 @@ public final class ClaudeCraft implements ClientModInitializer {
     }
 
     private static Choice choose(String text) throws IOException, InterruptedException, ClaudeCli.Failure {
-        String model = imposed(Choice.orderedModel(text), config.model), effort = imposed(Choice.orderedEffort(text), config.effort);
+        String model = imposed(Choice.orderedModel(text), config.model), ordered = Choice.orderedEffort(text);
+        String effort = ordered != null ? ordered : config.effort.equals(DEFAULT) ? "" : config.effort;
         Choice c = Choice.NONE;
-        if (model == null || effort == null) try {
-            c = Choice.parse(cli.once(Choice.question(text, Conversation.current().latest, lastModel, model), choiceInstructions, config.claudePath, Choice.ROUTER, Choice.SECONDS)).avoiding(text);
+        if (model == null) try {
+            c = Choice.parse(cli.once(Choice.question(text, Conversation.current().latest, lastModel), choiceInstructions, config.claudePath, Choice.ROUTER, Choice.SECONDS)).avoiding(text);
         } catch (ClaudeCli.Failure e) {
             if (cli.isCancelled() || ClaudeCli.find(config.claudePath) == null) throw e;
             // The request itself matters more than the best settings for it.
@@ -393,8 +447,9 @@ public final class ClaudeCraft implements ClientModInitializer {
         boolean creation = c != Choice.NONE;
         c = c.with(model, effort);
         if (creation && !c.model().isEmpty()) lastModel = c.model();
-        if (creation || model != null || effort != null)
-            info("Model: " + label(c.model()) + (c.modelImposed() ? " (imposed)" : "") + ", effort: " + label(c.effort()) + (c.effortImposed() ? " (imposed)" : "")
+        Progress.model(label(c.model()) + ", " + label(c.effort()), creation);
+        if (creation || model != null || ordered != null)
+            info("Model: " + label(c.model()) + (c.modelImposed() ? " (imposed)" : "") + ", effort: " + label(c.effort()) + (ordered != null ? " (imposed)" : "")
                     + (creation && !c.reason().isEmpty() ? ". " + c.reason() : ""));
         return c;
     }
@@ -426,9 +481,18 @@ public final class ClaudeCraft implements ClientModInitializer {
         }
     }
 
+    /** Whether this call shows that the request is about a farm, a circuit or a duplication. */
+    private static boolean machine(String tool, com.google.gson.JsonObject input) {
+        return tool.endsWith("__trial") || tool.endsWith("__guide") && input != null && input.has("guide")
+                && List.of("method", "redstone").contains(input.get("guide").getAsString());
+    }
+
     /** What to tell the player while Claude works; null = nothing. */
     private static String progress(String tool) {
-        return switch (tool.substring(tool.lastIndexOf("__") + 2)) {
+        int cut = tool.lastIndexOf("__");
+        return switch (cut < 0 ? tool : tool.substring(cut + 2)) {
+            case "WebSearch" -> "Claude is searching the Internet...";
+            case "WebFetch" -> "Claude is reading a web page...";
             case "guide" -> "Claude is reading its building guides...";
             case "build" -> "Claude is building and checking the render...";
             case "edit" -> "Claude is correcting its build...";
@@ -438,6 +502,8 @@ public final class ClaudeCraft implements ClientModInitializer {
             case "unload" -> "Claude is unloading litematics...";
             case "delete" -> "Claude wants to delete files: it is up to you to confirm.";
             case "restore" -> "Claude is going back to an old version...";
+            case "trial" -> "Claude is trying the machine in a test server...";
+            case "states" -> "Claude is checking the orientations...";
             case "preview" -> "Claude is preparing the 3D preview...";
             case "view" -> "Claude is examining the litematic...";
             case "compare" -> "Claude is checking the changes...";
@@ -573,6 +639,7 @@ public final class ClaudeCraft implements ClientModInitializer {
             Versions.Version v = GSON.fromJson(q, Versions.Version.class);
             String slug = Versions.slug(q.get("construction").getAsString());
             Path home = studio.workshop().resolve(slug);
+            previewed = true;
             preview(new Preview(v.name, slug, null, keep(home.resolve("preview.litematic"), ".litematic"), keep(home.resolve("preview.py"), ".py"), v, current, v.size, v.blocks), c);
         }
         return new com.google.gson.JsonObject();
@@ -794,9 +861,9 @@ public final class ClaudeCraft implements ClientModInitializer {
 
     private static void settings() {
         row("Model", "model", MODELS, auto(config.model) ? AUTO : config.model);
-        row("Effort", "effort", EFFORTS, auto(config.effort) ? AUTO : config.effort);
+        row("Effort", "effort", EFFORTS, config.effort);
         row("See the world", "world", List.of("yes", "no"), config.worldAccess ? "yes" : "no");
-        info("auto = Claude chooses for each creation. Any other choice applies to every request.");
+        info("Model auto = Claude chooses for each creation. Any other choice applies to every request.");
         info("Click to change. More effort = more care, but slower and more expensive.");
     }
 
@@ -827,9 +894,22 @@ public final class ClaudeCraft implements ClientModInitializer {
         info("/claude new: start a new conversation (the menu lists them all)");
         info("/claude stop: cancel the request in progress");
         info("/claude settings: choose the model, the effort and the world access");
+        info("/claude popup: also show the progress over the game, outside the menu");
+        info("/claude trials: let Claude try its machines in a test server");
         info("/claude versions: see the versions of a construction");
         info("/claude recover: undo the last deletion of files");
         info("/claude revert [number]: put back the previous version, or another one");
+    }
+
+    private static void trials() {
+        if (studio.trialsEnabled()) {
+            show(gray("[Claude] Trials are on: Claude runs its farms and circuits in a test server before delivering them. ").method_10852(button("turn off", "/claude trials off", false)));
+            return;
+        }
+        info("Claude can try its farms and circuits before delivering them, in a Minecraft server that runs on this PC only, in an empty world. Your worlds are never touched.");
+        info("At the first trial, the mod downloads the official server from Mojang (about 60 MB). A trial uses the processor for one to three minutes, and up to 1 GB of memory per machine.");
+        info("Using the server means that you accept the Minecraft EULA: https://aka.ms/MinecraftEULA");
+        show(gray("[Claude] ").method_10852(button("I accept the EULA, turn on", "/claude trials accept", false)));
     }
 
     private static void setup() {

@@ -95,6 +95,28 @@ final class Studio {
         return dir.resolve("workshop");
     }
 
+    private Path trialSettings() {
+        return dir.resolve("trials").resolve("settings.json");
+    }
+
+    boolean trialsEnabled() {
+        return Files.isRegularFile(trialSettings());
+    }
+
+    /** The test server needs the player's agreement to the Minecraft EULA; it runs with the Java of the game. */
+    void trials(boolean accepted) throws IOException {
+        if (!accepted) {
+            Files.deleteIfExists(trialSettings());
+            return;
+        }
+        Path java = Path.of(System.getProperty("java.home"), "bin", File.separatorChar == '\\' ? "java.exe" : "java");
+        JsonObject o = new JsonObject();
+        o.addProperty("java", java.toString());
+        o.addProperty("eula", true);
+        Files.createDirectories(trialSettings().getParent());
+        Files.writeString(trialSettings(), o.toString());
+    }
+
     private Path deliveryFile() {
         return workshop().resolve("delivery.json");
     }

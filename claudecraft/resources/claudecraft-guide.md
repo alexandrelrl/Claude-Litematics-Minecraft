@@ -83,8 +83,10 @@ In the previews, chests, beds, signs, banners and heads are drawn as plain boxes
 | `/claude stop` | cancel the request in progress |
 | `/claude settings` | choose the model, the effort and the world access in one click |
 | `/claude model <name>` | change the model: `auto`, `fable`, `opus`, `sonnet`, `haiku`, `default` or a full name. Depending on your plan, `fable` may require usage credits |
-| `/claude effort <level>` | change the effort: `auto`, `low`, `medium`, `high`, `xhigh`, `max` or `default` |
+| `/claude effort <level>` | change the effort: `low`, `medium`, `high`, `xhigh`, `max` or `default` |
 | `/claude world <yes or no>` | let Claude see the blocks loaded around you, or not |
+| `/claude popup <mode>` | progress over the game: `detailed`, `compact`, `bar` or `off` |
+| `/claude trials` | let Claude try its farms and circuits in a test server, or not |
 | `/claude versions [name]` | versions of a construction, with a button to go back to each |
 | `/claude revert [name] [number]` | put back the previous version, or another one |
 | `/claude recover [number]` | undo the last deletion of files, or another one |
@@ -112,24 +114,42 @@ Examples:
 - It can start from a litematic of your `schematics` folder. The original is not changed.
 - To convert a picture or a 3D model (PNG, JPG, OBJ, STL, GLB), add it to a message in the chat menu, or drop the file into `config/claudecraft/images`.
 - Its scripts and check images stay in `config/claudecraft/workshop`.
-- Redstone and technical farms are not reliable.
+- For redstone, farms and duplications, Claude works out the mechanism, searches the Internet for what it is not sure of, designs the machine and computes its ceiling. If you turn trials on, it then runs it in a test server, looks for what fails and improves it: see below. Otherwise, try the machine in a creative world before building it in survival.
+
+## Dashboard
+
+While Claude works on a build, the menu (J) shows a dashboard beside the conversation: the progress, the current step, the time, the model turning in 3D, its size, the best rate measured, the number of trials, versions and web pages, and the share of your Claude plan already used over 5 hours.
+
+- The "Dashboard" button of the menu hides or shows it. In a narrow window, the progress stays in the title bar only.
+- `/claude popup detailed`, `compact` or `bar` also shows the progress over the game, outside the menu. With the game's chat open, the minus and plus buttons reduce and open it.
+- `/claude popup off`, the default, hides it.
+
+## Trials in game
+
+`/claude trials` lets Claude run its farms and circuits before delivering them. It starts the official Minecraft server on your PC, in an empty world that is thrown away, with a simulated player if needed. Only your PC can reach it, and your own worlds are never touched.
+
+- You must accept the Minecraft EULA, with the button of `/claude trials`. `/claude trials off` turns trials off.
+- The first trial downloads the server from Mojang (about 60 MB) into `config/claudecraft/trials`.
+- Each trial lasts one to three minutes at most and uses the processor. Up to three variants run together, with up to 1 GB of memory each.
+- The measured rate is that of an empty world: with unlit caves around, a mob farm gives less.
+- A new farm can take 10 to 50 minutes, and uses more of your Claude plan than a building.
 
 ## Choice of model and effort
 
-- By default (`auto`), Claude chooses both for each creation, and the chat shows its choice:
+- By default (`auto`), Claude chooses the model for each creation, and the chat shows its choice:
 
-| Request | Model | Effort |
-|---|---|---|
-| replacing a block, basic shape, return to a version | `haiku` | `low` |
-| small build, touch-up, pixel art | `sonnet` | `medium` |
-| detailed building, build adapted to your world | `opus` | `high` |
-| very large project, many constraints | `opus` | `xhigh` |
+| Request | Model |
+|---|---|
+| replacing a block, basic shape, return to a version | `haiku` |
+| small build, touch-up, pixel art | `sonnet` |
+| detailed building, build adapted to your world, very large project, farm or circuit | `opus` |
 
-- To impose them once, say so in the request: `/claude build a well with opus, effort max`. You can impose one without the other.
-- To impose them on every request: `/claude model opus`, `/claude effort high`. The value `auto` gives the choice back to Claude.
+- Claude never chooses the effort: it is `medium` until you change it, for every request.
+- To impose them once, say so in the request: `/claude build a well with opus, effort high`. You can impose one without the other.
+- To impose them on every request: `/claude model opus`, `/claude effort high`. `/claude model auto` gives the choice of the model back to Claude.
 - An imposed model is never replaced. If a model chosen automatically is not available on your account, Claude carries on with your account's model.
-- `fable` and the `max` effort are never chosen automatically. A plain question uses your account's settings.
-- This choice is one more short request to Claude (`haiku`), which adds a few seconds. It does not happen if you impose both.
+- `fable` is never chosen automatically. A plain question uses your account's model.
+- This choice is one more short request to Claude (`haiku`), which adds a few seconds. It does not happen if you impose the model.
 
 ## Files and holograms
 
@@ -161,8 +181,9 @@ In game: `/claude settings`. A change applies from the next request on. Everythi
 | `claudePath` | path of `claude.exe`; empty = automatic search |
 | `pythonPath` | path of `python.exe`; empty = automatic search |
 | `model` | `auto` or empty = chosen for each creation; `default` = your account's; otherwise, the model to always use |
-| `effort` | `auto` or empty = chosen for each creation; `default` = the default one; otherwise, the effort to always use |
+| `effort` | effort of every request, `medium` at first; `default` = the default one of Claude Code |
 | `worldAccess` | `true` = Claude can see the loaded blocks and your position |
+| `popup` | progress over the game: `detailed`, `compact`, `bar` or `off` |
 | `autoPlace` | `true` = show the hologram automatically |
 | `previewFirst` | `true` = from the chat menu, show a 3D preview and wait for your approval |
 
@@ -175,7 +196,7 @@ The installation is not finished. Do step 2 again and leave the window open unti
 Do step 3 again.
 
 **The answer takes a long time**
-Claude makes several attempts: a build can take several minutes, and the chat tells you what it is doing. After 30 minutes, the request is abandoned. `/claude stop` cancels it earlier.
+Claude makes several attempts: a build can take several minutes, and the chat tells you what it is doing. After 60 minutes, the request is abandoned. `/claude stop` cancels it earlier.
 
 **"Python was not found"**
 Do step 4 again. If Python is installed elsewhere, give its path in `pythonPath`, with `/` instead of `\`.
@@ -189,7 +210,7 @@ The mod is not loaded. Check that it is in the `mods` folder of the right profil
 ## Privacy and usage
 
 - Claude receives the text you write after `/claude` or in the menu, and the files you add to it, not the rest of the chat. The mod keeps a copy of these files in `config/claudecraft/images`; delete them whenever you want. The text of your conversations is saved in `config/claudecraft/conversations`, and Claude Code keeps its own copy in `.claude/projects`, in your user folder: deleting a conversation from the menu removes both. If world access is on, it also receives your position, the block you are aiming at and, when it needs them, the blocks of the place concerned. Not the content of chests, nor signs, nor other players. `/claude world no` turns all of this off. Other players see neither your requests nor the answers.
-- From the game, Claude only has the mod's building tools. It can read, load, unload and delete your litematics (with a trash), read the files of `config/claudecraft/images`, and write to `config/claudecraft/workshop`. It has no terminal and no access to your other files.
+- From the game, Claude only has the mod's building tools. It can read, load, unload and delete your litematics (with a trash), read the files of `config/claudecraft/images`, and write to `config/claudecraft/workshop`. It has no terminal and no access to your other files. It can also search and read pages on the Internet.
 - To read the world and manage your litematics, the mod opens an access reserved for your PC and protected by a token (`config/claudecraft/bridge.json`). It cannot be used to change the world and disappears when the game closes.
 - To build, Claude writes small Python scripts that the mod runs on your PC. They are checked before running and have no access to the Internet, to other programs or to other folders. This protection is serious, but it is not complete isolation.
 - Each request counts towards the usage of your Claude account. A detailed build uses much more than a plain question.

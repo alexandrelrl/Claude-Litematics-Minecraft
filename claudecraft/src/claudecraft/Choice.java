@@ -7,19 +7,19 @@ import java.util.regex.Pattern;
 
 /**
  * Model and effort for one request. What the player orders, in the request or in the settings, always wins;
- * in automatic mode a small model reads the request and fills in the rest.
+ * in automatic mode a small model reads the request and picks the model. The effort is never picked for the player.
  *
  * @param model        alias for --model; empty = the account's default
  * @param modelImposed the player wants this model: it must not be swapped for another
  * @param effort       level for --effort; empty = default
  */
-record Choice(String model, boolean modelImposed, String effort, boolean effortImposed, String reason) {
+record Choice(String model, boolean modelImposed, String effort, String reason) {
     static final String ROUTER = "haiku";
     static final int SECONDS = 30;
-    static final Choice NONE = new Choice("", false, "", false, "");
+    static final Choice NONE = new Choice("", false, "", "");
 
     private static final Pattern ANSWER = Pattern.compile(
-            "(?im)^\\W*(none|haiku|sonnet|opus|fable)\\W*\\|\\W*(none|low|medium|high|xhigh|max)\\W*\\|\\s*(.*)$");
+            "(?im)^\\W*(none|haiku|sonnet|opus|fable)\\W*\\|\\s*(.*)$");
     /** Orders are recognized in English and in French. A refusal just before the words that would otherwise be an order: "not with opus". */
     private static final String REFUSAL = "(?iuU)(\\b(?:pas|sans|jamais|not|never|without|don't|évite|evite)\\s+(?:[^\\s,;]+\\s+){0,1}?)?";
     private static final Pattern MODEL = Pattern.compile(REFUSAL
@@ -47,7 +47,7 @@ record Choice(String model, boolean modelImposed, String effort, boolean effortI
             case "sonnet" -> List.of("opus", "haiku");
             default -> List.of("sonnet", "opus");
         };
-        return new Choice(others.stream().filter(o -> !refused.contains(o)).findFirst().orElse(""), modelImposed, effort, effortImposed, reason);
+        return new Choice(others.stream().filter(o -> !refused.contains(o)).findFirst().orElse(""), modelImposed, effort, reason);
     }
 
     /** The effort the player orders in the request, or null. */
@@ -70,12 +70,9 @@ record Choice(String model, boolean modelImposed, String effort, boolean effortI
         };
     }
 
-    /** @param fixedModel model already decided, or null */
-    static String question(String request, String construction, String lastModel, String fixedModel) {
+    static String question(String request, String construction, String lastModel) {
         return "Current construction: " + (construction == null ? "none" : construction)
                 + "\nModel of the last creation: " + (lastModel == null ? "none" : lastModel)
-                + (fixedModel == null ? "" : "\nModel already imposed by the player: " + (fixedModel.isEmpty() ? "the account's" : fixedModel)
-                + " (choose only the effort, but keep the format)")
                 + "\n<request>\n" + request + "\n</request>";
     }
 
@@ -83,17 +80,15 @@ record Choice(String model, boolean modelImposed, String effort, boolean effortI
     static Choice parse(String answer) {
         Matcher m = ANSWER.matcher(answer);
         if (!m.find() || m.group(1).equalsIgnoreCase("none")) return NONE;
-        String model = m.group(1).toLowerCase(Locale.ROOT), effort = m.group(2).toLowerCase(Locale.ROOT), reason = m.group(3).replace("§", "").strip();
-        // The costliest settings are never picked without being asked for.
+        String model = m.group(1).toLowerCase(Locale.ROOT), reason = m.group(2).replace("§", "").strip();
+        // The costliest model is never picked without being asked for.
         if (model.equals("fable")) model = "opus";
-        if (effort.equals("max")) effort = "xhigh";
-        if (effort.equals("none")) effort = "";
-        return new Choice(model, false, effort, false, reason.length() > 60 ? reason.substring(0, 60) + "..." : reason);
+        return new Choice(model, false, "", reason.length() > 60 ? reason.substring(0, 60) + "..." : reason);
     }
 
-    /** This choice, with what the player decided put back in; null = left to Claude. */
-    Choice with(String wantedModel, String wantedEffort) {
+    /** This choice, with what the player decided put back in; a null model = left to Claude. */
+    Choice with(String wantedModel, String effort) {
         return new Choice(wantedModel != null ? wantedModel : model, wantedModel != null,
-                wantedEffort != null ? wantedEffort : effort, wantedEffort != null, reason);
+                effort, reason);
     }
 }

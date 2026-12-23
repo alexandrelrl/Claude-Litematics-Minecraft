@@ -3,15 +3,23 @@
 Errors block the delivery. Warnings point at a place to look at in the render:
 they do not replace the eye, and a deliberate one (a wall left bare on purpose) may stay."""
 import fnmatch
+import re
 from collections import Counter, deque
 
 from . import blocks as B
+from . import redstone
 from .blocks import AIR, DIRS, OPP, light
 
 _FALL = ("sand", "red_sand", "gravel", "anvil", "chipped_anvil", "damaged_anvil", "suspicious_sand", "suspicious_gravel", "dragon_egg")
 _SOIL = ("grass_block", "dirt", "podzol", "coarse_dirt", "rooted_dirt", "moss_block", "pale_moss_block", "mud", "farmland", "mycelium", "muddy_mangrove_roots", "clay")
 _PLANT = ("flower", "tall_flower", "double_plant", "tall_grass", "sapling", "bush", "flower_bed", "eyeblossom", "azalea")
 _SOFT = ("water", "snow", "vine", "short_grass", "fern", "large_fern", "tall_grass", "dead_bush", "leaf_litter", "seagrass", "tall_seagrass", "kelp", "kelp_plant", "glow_lichen", "fire")
+
+# data sheet required for a farm: b.farm(...)
+SHEET = {"rate": "computed theoretical rate, with its assumptions", "criterion": "what is optimized: per hour, area, hopper or cost", "bottleneck": "step that limits the rate",
+         "source": 'address of the design, or "theory"', "compared": "at least two designs compared, each with its rate in numbers",
+         "conditions": "where to put it: biome, height, position of the player, areas to light up", "status": 'what is confirmed in game for this version, and by whom; otherwise "not confirmed"'}
+_NUM = re.compile(r"\d")
 
 
 def _match(name, pats):
@@ -25,6 +33,8 @@ def _support(b, p, st, floor):
     t, pr, n = st.type, st.props, st.name
     below = near("down")
     if n in _FALL or n.endswith("_concrete_powder"):
+        if below.is_air and y > floor and b.terrain is None and not any((x, k, z) in b.blocks and not b.blocks[(x, k, z)].is_air for k in range(floor, y)):
+            return None              # nothing lower in the column: the player's ground, absent from the file
         return "falling block, nothing below" if below.is_air and y > floor else None
     if t in ("wall_torch", "ladder", "wall_sign", "wall_banner", "redstone_wall_torch"):
         return None if near(OPP[pr["facing"]]).full(pr["facing"]) or (t in ("wall_sign", "wall_banner") and not near(OPP[pr["facing"]]).is_air) else "supporting wall missing"
@@ -32,7 +42,7 @@ def _support(b, p, st, floor):
         return "ground missing" if below.is_air else None
     if t in ("door", "weathering_copper_door") and pr["half"] == "lower":
         return None if below.full("up") else "ground missing under the door"
-    if t in ("wool_carpet", "carpet", "mossy_carpet", "pressure_plate", "weighted_pressure_plate", "rail", "powered_rail", "flower_pot", "candle"):
+    if t in ("wool_carpet", "carpet", "mossy_carpet", "pressure_plate", "weighted_pressure_plate", "flower_pot", "candle"):
         return "ground missing" if below.is_air else None
     if t in ("button", "lever"):
         d = {"floor": "down", "ceiling": "up"}.get(pr["face"]) or OPP[pr["facing"]]
@@ -232,6 +242,25 @@ def audit(b):
     for (n, m), l in miss.items():
         err.append(f"{len(l)} × {n}: {m}, e.g. {l[:3]}")
 
+    # --- redstone and farms
+    red = redstone.check(b)
+    if red:
+        err += red["errors"]
+        (err if kind in redstone.TECH else warn).extend(red["logic"])
+        warn += red["warnings"]
+        if red["logic"] and kind not in redstone.TECH:
+            warn.append('circuit flaws above: if the redstone has to work, declare b.spec(kind="redstone")')
+    if kind in ("farm", "duplication"):
+        for k, what in SHEET.items():
+            if kind == "duplication" and k not in ("source", "status"):
+                continue
+            v = b.sheet.get(k)
+            if not v or k == "compared" and (isinstance(v, str) or len(v) < 2 or not all(_NUM.search(str(x)) for x in v)) or k == "rate" and not _NUM.search(str(v)) \
+                    or k == "source" and not re.search(r"https?://|\.litematic|theory", str(v), re.I):
+                err.append(f"sheet: {k} missing or incomplete ({what}), to be given in b.farm(...)")
+            elif re.search(r"guarantee|100 ?%|perfect|unbeatable", str(v), re.I):
+                err.append(f'sheet: {k} promises what nothing proves; give a sourced measurement or "not confirmed"')
+
     # --- detached pieces
     ground = b.terrain.blocks if b.terrain else None
     comps = _pieces(pos, ground)
@@ -284,8 +313,11 @@ def text(r, b):
     if any(ps):
         o.append("   parts: " + ", ".join(f"{k} {v}" for k, v in ps.most_common(14) if k))
     o += [f" ERROR  {e}" for e in r["errors"]] + [f" warning  {w}" for w in r["warnings"]]
+    o += [f"   {k}: {v if isinstance(v, str) else '; '.join(map(str, v)) if isinstance(v, (list, tuple)) else v}" for k, v in b.sheet.items()]
     if not r["errors"] and not r["warnings"]:
-        o.append(" No problem found.")
+        o.append(" No known flaw found.")
+    if redstone.check(b) is not None:
+        o.append(" Redstone and farms: static check only, nothing has run in game.")
     return "\n".join(o)
 
 
