@@ -218,9 +218,9 @@ def iso(b, view="SE", px=None, night=False, box=None, max_px=1100, highlight=Non
 _FACE = {"south": (lambda x, y, z: (x, y, z)), "north": (lambda x, y, z: (-x, y, -z)), "east": (lambda x, y, z: (-z, y, x)), "west": (lambda x, y, z: (z, y, -x)), "top": (lambda x, y, z: (x, -z, y))}
 
 
-def flat(b, face="south", px=None, box=None, max_px=900, grid=True):
+def flat(b, face="south", px=None, box=None, max_px=900, grid=True, marks=None):
     """Elevation (south, north, east, west) or plan seen from above (top). The further, the darker:
-    a facade with a single shade of depth is a flat facade."""
+    a facade with a single shade of depth is a flat facade. marks={(x, y, z): color} tints cells."""
     M = _FACE[face]
     side = "up" if face == "top" else face
     cells = {}
@@ -255,6 +255,10 @@ def flat(b, face="south", px=None, box=None, max_px=900, grid=True):
             for q in st.boxes:
                 e, f, g, h = proj(q)
                 img.rect(X + round(e * px / 16), Y + round((16 - h) * px / 16), max(X + round(g * px / 16), X + round(e * px / 16) + 1), max(Y + round((16 - f) * px / 16), Y + round((16 - h) * px / 16) + 1), col, al)
+    for p, col in (marks or {}).items():
+        a, c, _ = M(*p)
+        if a0 <= a <= a1 and c0 <= c <= c1:
+            img.rect(L + (a - a0) * px, (c1 - c) * px + 2, L + (a - a0 + 1) * px, (c1 - c + 1) * px + 2, col, .45)
     if grid:
         step = 5 if (a1 - a0) < 60 else 10
         sg = -1 if face in ("north", "east") else 1
@@ -275,8 +279,24 @@ def slice_y(b, y, **kw):
     return flat(b, "top", box=(lo[0], y, lo[2], hi[0], y, hi[2]), **kw)
 
 
+def floor(b, y, marks=None, **kw):
+    """Plan of the floor where the feet are at height y: the ground, the furniture and the walls, without the ceiling."""
+    lo, hi = b.bounds()
+    return flat(b, "top", box=(lo[0], y - 1, lo[2], hi[0], y + 1, hi[2]), marks=marks, **kw)
+
+
+def cut(b, y, view="SE", **kw):
+    """The building opened at height y, seen from a corner: everything above is removed."""
+    lo, hi = b.bounds()
+    return iso(b, view, box=(*lo, hi[0], y, hi[2]), **kw)
+
+
 def view(b, spec, **kw):
-    """spec: iso-SE, iso-NW, night-SE, south, north, east, west, top, y=12"""
+    """spec: iso-SE, iso-NW, night-SE, south, north, east, west, top, y=12 (section), floor=5 (plan of a floor), cut=7 (opened at this height)"""
+    if spec.startswith("floor="):
+        return floor(b, int(spec[6:]), **kw)
+    if spec.startswith("cut="):
+        return cut(b, int(spec[4:]), **kw)
     if spec.startswith("iso"):
         return iso(b, spec[4:] or "SE", **kw)
     if spec.startswith("night"):
@@ -326,6 +346,27 @@ def sheet(b, path, views=None):
     im = []
     for v in views:
         im.append((v.upper(), view(b, v) if "=" in v else view(b, v, max_px=size if "-" in v else 520)))
+    compose(im).png(path)
+    return Path(path)
+
+
+RED, BLUE = (235, 40, 40), (40, 70, 255)
+
+
+def inside_sheet(b, path, home):
+    """What sheet() does not show: the floors, and the two other facades. home: result of indoor.check.
+    On the plans, red = no access for a player, blue = no light."""
+    ys = [y for y, _ in home["floors"]]
+    if len(ys) > 4:                                      # the ends, and two floors in between
+        ys = [ys[round(i * (len(ys) - 1) / 3)] for i in range(4)]
+    im = []
+    for y in ys:
+        marks = {p: BLUE for p in home["dark"] if abs(p[1] - y) <= 2}
+        marks.update({p: RED for p in home["closed"] if abs(p[1] - y) <= 2})
+        im.append((f"FLOOR={y}", floor(b, y, marks, max_px=430)))
+    top = max(home["floors"], key=lambda f: f[1])[0]
+    im.append((f"CUT={top + 1}", cut(b, top + 1, max_px=600)))
+    im += [(v.upper(), flat(b, v, max_px=430)) for v in ("north", "west")]
     compose(im).png(path)
     return Path(path)
 

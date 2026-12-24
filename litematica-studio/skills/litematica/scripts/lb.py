@@ -131,7 +131,7 @@ def main(argv=None):
     p = sp.add_parser("render", help="PNG sheet of a .litematic")
     p.add_argument("file")
     p.add_argument("-o", "--out")
-    p.add_argument("-v", "--views", nargs="+", help="iso-SE iso-SW iso-NW iso-NE night-SE south north east west top y=12")
+    p.add_argument("-v", "--views", nargs="+", help="iso-SE iso-SW iso-NW iso-NE night-SE south north east west top y=12 floor=5 cut=7")
     p.add_argument("--box", nargs=6, type=int, metavar=("X0", "Y0", "Z0", "X1", "Y1", "Z1"), help="zoom on an area")
     p = sp.add_parser("diff", help="compares two versions; --allowed = area where changes were requested")
     p.add_argument("before")
