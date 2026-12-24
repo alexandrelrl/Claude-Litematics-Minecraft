@@ -1,6 +1,6 @@
 # Claude Litematics for Minecraft
 
-An **AI schematic generator for Minecraft**: describe a build in the in-game chat, and Claude turns it into a **litematic** that the [Litematica](https://github.com/maruohon/litematica) mod shows as a hologram in your world. It goes from text to litematic, and also from a picture or a 3D model (OBJ, STL, GLB) to litematic. A litematic (`.litematic` file) is also called a Litematica schematic.
+An **AI litematic generator for Minecraft**: describe a build in the in-game chat, and Claude turns it into a **litematic** that the [Litematica](https://github.com/maruohon/litematica) mod shows as a hologram in your world. It goes from text to litematic, and also from a picture or a 3D model (OBJ, STL, GLB) to litematic.
 
 **[Download the mod](https://github.com/alexandrelrl/Claude-Litematics-Minecraft/releases/latest)** · [Install it](#installing-the-mod) · [Use the plugin without the mod](#installing-the-plugin)
 
