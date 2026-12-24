@@ -39,7 +39,9 @@ For stairs, `facing` is the **high** side: a south roof rising towards the north
 **Modules**: draw the piece as seen from the south, origin at the bottom left, wall at z = 0, outside at z > 0, inside at z < 0. `stamp(facing=...)` turns everything, block orientation included. Air placed explicitly (`m.set(x, y, 0, "air")`) pierces the receiving wall. Careful: on the north face, "to the right" goes west; on the east, north; on the west, south.
 
 ## Requirements: `b.spec(...)`
-`kind` ("building", "organic", "pixelart", "model", "redstone", "farm", "duplication": the last three make circuit flaws block the delivery, see `redstone.md`), `size=(x, y, z)` of the whole file with `None` when free, `part_size={"walls": (21, None, 15)}` for a part (without the roof overhang), `tolerance`, `max_size`, `min_size`, `must_have={"*_door": 1, "sea_lantern|*froglight": 20}`, `forbid=["*_wool"]`, `only=[...]` for an imposed palette, `max_blocks`, `parts=[...]` required elements, `symmetric="x"` (and `symmetric_at`), `floating_ok=True`.
+`kind` ("building", "organic", "pixelart", "model", "redstone", "farm", "duplication": the last three make circuit flaws block the delivery, see `redstone.md`), `size=(x, y, z)` of the whole file with `None` when free, `part_size={"walls": (21, None, 15)}` for a part (without the roof overhang), `tolerance`, `max_size`, `min_size`, `must_have={"*_door": 1, "sea_lantern|*froglight": 20}`, `forbid=["*_wool"]`, `only=[...]` for an imposed palette, `max_blocks`, `parts=[...]` required elements, `symmetric="x"` (and `symmetric_at`), `floating_ok=True`, `habitable=False` for a ruin, a facade or a decorative building: no check of the interior.
+
+For a building, the audit walks through it like a player, from the ground outside: rooms out of reach, doors blocked or opening onto a drop, indoor cells without light, open sky above an indoor floor. Doors, gates and hatches above a ladder count as open.
 
 ## Materials
 - `mix({"stone_bricks": 6, "andesite": 2}, scale=3, seed=1)`: irregular patches. Weights are approximate.
@@ -70,6 +72,6 @@ Operators: `a | b`, `a & b`, `a - b`, `a.smooth(b, k)`, `a.rough(amp, scale, see
 Everything marked "module" is placed with `b.stamp(module, x, y, z, facing)`.
 
 ## Tools: `python lb.py <command>`
-`info f` · `render f [-o png] [-v iso-SE iso-SW iso-NW iso-NE night-SE south north east west top y=12] [--box x0 y0 z0 x1 y1 z1]` · `diff before after [--allowed area] [-o png]` · `blocks words... [--mc v]` · `color #hex` or `color block1 block2 -n 6` · `image` · `model` · `dirs` · `install f [--to folder]` · `versions name` · `restore name [n]` · `holo list` · `holo load f [--at x y z] [--rotate 90]` · `holo unload f` · `holo delete f` · `holo recover [n]` · `world where` · `world find blocks...` · `world capture f.json zone`
+`info f` · `render f [-o png] [-v iso-SE iso-SW iso-NW iso-NE night-SE south north east west top y=12 floor=5 cut=7] [--box x0 y0 z0 x1 y1 z1]` · `diff before after [--allowed area] [-o png]` · `blocks words... [--mc v]` · `color #hex` or `color block1 block2 -n 6` · `image` · `model` · `dirs` · `install f [--to folder]` · `versions name` · `restore name [n]` · `holo list` · `holo load f [--at x y z] [--rotate 90]` · `holo unload f` · `holo delete f` · `holo recover [n]` · `world where` · `world find blocks...` · `world capture f.json zone`
 
 Every version from 1.20 to 26.4.1 has its exact registry. A more recent one uses the last known registry. Before 1.20, the list of blocks is not checked: stick to old blocks and say so.

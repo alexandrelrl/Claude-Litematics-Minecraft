@@ -24,7 +24,8 @@ final class Migration {
     /** Files the mod had unpacked or generated itself. */
     private static final List<String> OBSOLETE = List.of("LISEZMOI.md", "choix.txt", "pont.json", "workshop/vue.png", "workshop/livraison.json",
             "studio/serveur.py", "studio/executer.py", "studio/references/organique.md", "studio/examples/maison_medievale.py",
-            "studio/examples/tour_cyberpunk.py", "studio/examples/dragon_ile.py");
+            "studio/examples/tour_cyberpunk.py", "studio/examples/dragon_ile.py",
+            "studio/examples/medieval_house.py", "studio/examples/cyberpunk_tower.py", "studio/examples/dragon_island.py"); // up to 1.11.1
 
     private Migration() {}
 

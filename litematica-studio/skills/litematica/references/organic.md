@@ -6,7 +6,7 @@
 3. **Skin**: material chosen by the position **relative to the body** (dark back, light belly), rings or spots of 3 to 6 blocks, no fine noise.
 4. **Details**: eyes, teeth, claws, horns, crest. They carry the expression; give them a strong contrast.
 
-`examples/dragon_island.py` shows all of this: body along a `spline`, head in a local frame, fan-shaped wings with a scalloped edge, legs resting on the real ground.
+For a dragon, for instance: body along a `spline`, head in a local frame, fan-shaped wings with a scalloped edge, legs resting on the real ground.
 
 ```python
 from litebuild import Build, capsule, ellipsoid, union, mix

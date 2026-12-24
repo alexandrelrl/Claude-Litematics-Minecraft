@@ -22,13 +22,12 @@ CAPTURES, BRIDGE = WORKSHOP / "_captures", WORKSHOP.parent / "bridge.json"
 TIMEOUT = 180
 GUIDES = {"api": "references/api.md", "method": "references/method.md", "redstone": "references/redstone.md", "catalog": "references/catalog.md", "composition": "references/composition.md", "styles": "references/styles.md",
           "organic": "references/organic.md", "pixelart-3d": "references/pixelart-3d.md",
-          "example-house": "examples/medieval_house.py", "example-tower": "examples/cyberpunk_tower.py", "example-dragon": "examples/dragon_island.py",
           "example-mob-farm": "examples/mob_farm.py", "example-creeper-farm": "examples/creeper_farm.py", "example-slime-farm": "examples/slime_farm.py",
           "example-villager-breeder": "examples/villager_breeder.py", "example-iron-farm": "examples/iron_farm.py", "example-plant-farm": "examples/plant_farm.py",
           "example-wool-farm": "examples/wool_farm.py", "example-chicken-farm": "examples/chicken_farm.py", "example-honey-farm": "examples/honey_farm.py",
           "example-gold-farm": "examples/gold_farm.py", "example-crop-farm": "examples/crop_farm.py",
           "example-tnt-duper": "examples/tnt_duper.py", "example-item-duper": "examples/item_duper.py"}
-VIEWS = "iso-SE iso-SW iso-NW iso-NE night-SE night-SW night-NW night-NE south north east west top, or y=12 for a section plan"
+VIEWS = "iso-SE iso-SW iso-NW iso-NE night-SE night-SW night-NW night-NE south north east west top, y=12 for a section, floor=5 for the plan of a floor (height of the feet), cut=7 for the building opened at this height"
 
 
 class Problem(Exception):
@@ -121,8 +120,8 @@ def picture(path):
 
 def run(d):
     out = d / "plan.litematic"
-    site = d / "plan_site.png"
-    for f in ("report.json", "plan.litematic", site.name):
+    extras = [d / "plan_inside.png", d / "plan_site.png"]
+    for f in ("report.json", "plan.litematic", *(p.name for p in extras)):
         if (d / f).exists():
             (d / f).unlink()
     try:
@@ -135,7 +134,7 @@ def run(d):
     if r.returncode or not (d / "report.json").exists():
         raise Problem(text or f"The script stopped (code {r.returncode}).")
     built(d)
-    return [{"type": "text", "text": text}, picture(render.preview_path(out))] + ([picture(site)] if site.exists() else [])
+    return [{"type": "text", "text": text}, picture(render.preview_path(out))] + [picture(p) for p in extras if p.exists()]
 
 
 # --- tools -----------------------------------------------------------------------
@@ -217,7 +216,7 @@ def view(name=None, file=None, terrain=None, views=None, zone=None):
     if zone:
         b = crop(b, zone)
     for v in views or ():
-        if not re.fullmatch(r"(iso|night)-(SE|SW|NW|NE)|south|north|east|west|top|y=-?\d+", v):
+        if not re.fullmatch(r"(iso|night)-(SE|SW|NW|NE)|south|north|east|west|top|(y|floor|cut)=-?\d+", v):
             raise Problem(f"Unknown view: {v}. Views: {VIEWS}.")
     WORKSHOP.mkdir(parents=True, exist_ok=True)
     png = WORKSHOP / "view.png"

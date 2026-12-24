@@ -39,7 +39,7 @@ Without the mod, ask the player to save the area with Litematica ("Save area as 
 - Image or 3D model: `references/pixelart-3d.md`
 - Function signatures: `references/api.md`
 
-`examples/` contains three complete, careful scripts (house, tower, dragon). Read the closest one for the method and the expected level of finish, without copying its composition.
+There is no model building to imitate: the composition comes from the request and from these principles. `examples/` only contains farms and redstone machines, whose mechanism must be exact.
 
 ### 3. Volumes first
 Write `build.py` in the user's working folder, with the volumes alone (full blocks, no detail), and render an image. The silhouette must be interesting **before** any detail: if it is a box, no ornament will save it. Correcting here costs ten lines; later, the whole script.
@@ -64,7 +64,7 @@ b.save("inn.litematic")      # reports here the door, the lanterns and the sign 
 Axes: x = east, y = up, z = south. The main facade faces south unless asked otherwise.
 
 ### 4. Detail, look, correct
-`b.save()` writes the `.litematic`, reads it back to verify it, prints the audit and produces a `.png` sheet: two angles, two elevations, the plan, and the night if there are lights. **Open this image at every pass**: the audit only sees measurable flaws, not ugliness. For a detail: `lb.py render file.litematic -v iso-SW south y=6 --box x0 y0 z0 x1 y1 z1`.
+`b.save()` writes the `.litematic`, reads it back to verify it, prints the audit and produces a `.png` sheet: two angles, two elevations, the plan, and the night if there are lights. A building with an interior gets a second one, `_inside.png`: the plan of the floors, the building opened, and the north and west facades. On the plans, red = no player can get there, blue = no light. **Open these images at every pass**: the audit only sees measurable flaws, not ugliness. For a detail: `lb.py render file.litematic -v iso-SW south y=6 --box x0 y0 z0 x1 y1 z1`.
 
 At each pass, with the image in front of you, ask:
 1. Is the silhouette recognizable, or is it a box?
@@ -72,7 +72,7 @@ At each pass, with the image in front of you, ask:
 3. Are the back and the sides as careful as the front?
 4. Are the materials readable (main, structure, accent), without noise or flat areas?
 5. Does the night view flatter the shape?
-6. Could a 1.8-block player live there? Doors, stairs, ceilings, access to the floors.
+6. Could a 1.8-block player live there? The audit walks through the building and reports closed rooms, blocked doors, dark floors and holes in the roof; judge the layout and the furniture on `_inside.png`.
 7. Is every requested element visible and recognizable?
 
 Name the two or three most visible flaws, fix them, run again. Plan at least two passes after the first complete render; stop when the list only contains matters of taste.
@@ -108,7 +108,7 @@ File without a script (made by the user or downloaded): `b = Build.load("x.litem
 - **Block-by-block randomness**: "salt and pepper" effect. `mix(..., scale=3)` makes believable patches of wear.
 - **Copy-pasted facade**: repeat a module with `stamp()`, then vary it (dark window, balcony, shutter) by groups, never completely at random.
 - **Piece placed half a block too high**: above a bottom slab, the next block floats. The audit does not see it, the `south` or `east` elevation does.
-- **Crossing roofs** (dormer, turret, wing): the second one replaces blocks of the first and can pierce it. The audit does not see it: look for spots of sky in the roof on the image, and put the blocks of the first roof back at the joints (see the dormer of `medieval_house.py`).
+- **Crossing roofs** (dormer, turret, wing): the second one replaces blocks of the first and can pierce it. The audit only sees a hole straight above an enclosed floor: look for spots of sky in the roof on the image, and put the blocks of the first roof back at the joints (snippet in `references/composition.md`, Roofs).
 - **Preview**: if an image that does not come from the plugin is already named `x.png`, the preview is named `x_preview.png`. Read the "Files:" line to open the right one.
 - **States by hand**: no need to compute the shape of a corner stair, a pane or a wall, `save()` takes care of it.
 - **Redstone and farms**: read `references/method.md` (understand, search, try, find a failure, optimize) then `references/redstone.md` (facts) before starting, and look up `references/catalog.md` for a farm you do not know. The `trial` tool it mentions exists only in Litematica AI Builder. `save()` checks connections, range, filters, supports and `b.expect` scenarios, without simulating anything over time. Warn that the mechanism has to be tried in game.

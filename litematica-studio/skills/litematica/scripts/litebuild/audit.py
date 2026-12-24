@@ -7,7 +7,7 @@ import re
 from collections import Counter, deque
 
 from . import blocks as B
-from . import redstone
+from . import indoor, redstone
 from .blocks import AIR, DIRS, OPP, light
 
 _FALL = ("sand", "red_sand", "gravel", "anvil", "chipped_anvil", "damaged_anvil", "suspicious_sand", "suspicious_gravel", "dragon_egg")
@@ -270,11 +270,20 @@ def audit(b):
             warn.append(f"{len(air)} detached floating piece(s): " + ", ".join(f"{n} blocks near {p}" for n, p, _ in air[:5]))
     _world(b, pos, err, warn)
 
+    # --- life inside
+    home = None
+    if kind == "building" and c.get("habitable", "kind" in c or not red):
+        home = indoor.check(b)
+        if home:
+            warn += home["warnings"]
+
     # --- visual flaws
     seen = b.shell()
     vis = Counter(st.name for st in seen.values())
     tot = sum(vis.values())
     stats = {"blocks": len(pos), "size": size, "different blocks": len(cnt), "light sources": sum(1 for st in pos.values() if light(st) > 6)}
+    if home and home["floors"]:
+        stats["floors"] = ", ".join(f"y={y}" for y, _ in home["floors"])
     if kind == "building" and tot > 150:
         area = max(1, (hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1), (hi[2] - lo[2] + 1) * (hi[1] - lo[1] + 1))
         flat = _flat_walls(b, seen)
@@ -302,7 +311,7 @@ def audit(b):
     lv = [p for p, st in pos.items() if "leaves" in st.type and st.props.get("persistent") == "false" and p in b.parts]
     if lv:
         warn.append(f"{len(lv)} non-persistent leaves: they will decay")
-    return {"errors": err, "warnings": warn, "stats": stats, "palette": vis.most_common(12)}
+    return {"errors": err, "warnings": warn, "stats": stats, "palette": vis.most_common(12), "indoor": home}
 
 
 def text(r, b):

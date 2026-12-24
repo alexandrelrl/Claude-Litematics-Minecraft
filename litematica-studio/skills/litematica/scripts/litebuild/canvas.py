@@ -445,6 +445,11 @@ class Build:
             png = render.preview_path(path)
             render.sheet(s, png)
             out.append(png)
+            extra = png.with_name(path.stem + "_inside.png")
+            if rep["indoor"]:
+                out.append(render.inside_sheet(s, extra, rep["indoor"]))
+            elif extra.exists() and render.SIGNATURE in extra.read_bytes()[:200]:
+                extra.unlink()
             if s.terrain:
                 out.append(render.site_sheet(s, png.with_name(path.stem + "_site.png")))
         if materials:

@@ -39,6 +39,14 @@ Contents: 1. Volumes · 2. Facade on three planes · 3. Proportions · 4. Materi
 - Contrasting verges (`trim`): the line of the gable reads from afar.
 - Pitch: 0.5 farm or modern, 1 classic, 1.5 to 2 gothic and Nordic, curve `lambda d: .05*d*d + .4*d` for Asia.
 - Break up any slope longer than 10: dormer, chimney, hip, change of height. Dormer: `kit.roof(..., axis="z", ends="hi")` with a ridge lower than the main one.
+- Roofs that cross (dormer, wing, turret): the second one pierces the first. Keep the first and put it back at the joints:
+  ```python
+  slope = dict(b.solid())                      # after the main roof
+  kit.roof(b, 4, 6, 8, 9, 12, ROOF, axis="z", ends="hi")
+  for (x, y, z), st in slope.items():
+      if b.get(x, y, z) is not st:
+          b.set(x, y, z, st)
+  ```
 - Flat roof: parapet, small structures, railing, vegetation or machinery. Never a bare slab.
 
 ## 6. Openings
@@ -53,7 +61,8 @@ Contents: 1. Volumes · 2. Facade on three planes · 3. Proportions · 4. Materi
 
 ## 8. Interior
 - By default: floors, access between floors (stairs or ladder), lighting. Furnish if requested or if the size allows it, by zones (sleeping, cooking, storing) and not along the walls.
-- Check with `lb.py render f.litematic -v y=1 y=6`: 2-block circulation, 3 free blocks under the ceiling.
+- Check on the `_inside.png` image, or with `lb.py render f.litematic -v floor=1 floor=6 cut=7` (`floor` = height of the feet): 2-block circulation, 3 free blocks under the ceiling.
+- Attics, towers and cellars count: give them a ladder and a light, or fill them.
 
 ## 9. Anchoring to the ground
 - Base wider by one block, or darker plinth. The wall does not grow out of the grass.
