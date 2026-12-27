@@ -36,6 +36,8 @@ For stairs, `facing` is the **high** side: a south roof rising towards the north
 | `b.bounds()`, `b.size()`, `b.materials()` | measures |
 | `b.save(path, preview=True, materials=True)` | connects, audits, writes, reads back, renders the image |
 
+The images show the textures of the Minecraft installed on this PC (version of the build, or the closest one). Without the game, in views where a block is under 6 pixels wide, and for chests, beds, signs, banners, heads, pistons, dispensers and fluids, blocks have a plain color: this is not a flaw of the build.
+
 **Modules**: draw the piece as seen from the south, origin at the bottom left, wall at z = 0, outside at z > 0, inside at z < 0. `stamp(facing=...)` turns everything, block orientation included. Air placed explicitly (`m.set(x, y, 0, "air")`) pierces the receiving wall. Careful: on the north face, "to the right" goes west; on the east, north; on the west, south.
 
 ## Requirements: `b.spec(...)`

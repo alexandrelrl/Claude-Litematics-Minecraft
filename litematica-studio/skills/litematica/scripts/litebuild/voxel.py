@@ -79,6 +79,9 @@ def _png(d):
     ch = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ct]
     raw, bpp, st = zlib.decompress(idat), max(1, ch * bd // 8), (w * ch * bd + 7) // 8
     prev, px, o = bytearray(st), [], 0
+    clear = None                                # the only transparent color of an image without alpha channel
+    if trns and ct in (0, 2):
+        clear = tuple(q >> 8 if bd == 16 else q * 255 // ((1 << bd) - 1) for q in struct.unpack(f">{ch}H", trns[:2 * ch]))
     for _ in range(h):
         f, ln = raw[o], bytearray(raw[o + 1:o + 1 + st])
         o += st + 1
@@ -109,11 +112,11 @@ def _png(d):
             if ct == 3:
                 px.append(plte[q[0]] + ((trns[q[0]] if trns and q[0] < len(trns) else 255),))
             elif ct == 0:
-                px.append((q[0], q[0], q[0], 255))
+                px.append((q[0], q[0], q[0], 0 if (q[0],) == clear else 255))
             elif ct == 4:
                 px.append((q[0], q[0], q[0], q[1]))
             else:
-                px.append(tuple(q) if ct == 6 else (*q, 255))
+                px.append(tuple(q) if ct == 6 else (*q, 0 if tuple(q) == clear else 255))
     return Image(w, h, px)
 
 
