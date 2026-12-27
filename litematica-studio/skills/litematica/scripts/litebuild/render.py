@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .blocks import AIR, light
 from .geometry import rand
+from .textures import TO_UV, pack
 
 SKY = (206, 222, 238)
 NIGHT = (16, 18, 34)
@@ -34,6 +35,23 @@ class Img:
             if b > a:
                 for ch, v in zip(s.c, col):
                     ch[a:b] = bytes((v,)) * (b - a) if alpha is None else ch[a:b].translate(_blend(v, alpha))
+
+    def texels(s, y, x0, idx, paint):
+        """A row of a textured face. idx: texel number of each pixel."""
+        if 0 <= y < s.h:
+            a, b = max(0, x0), min(s.w, x0 + len(idx))
+            if b <= a:
+                return
+            idx, o = idx[a - x0:b - x0], y * s.w + a
+            if paint.solid:
+                for ch, t in zip(s.c, paint.tables):
+                    ch[o:o + b - a] = idx.translate(t)
+            else:
+                for i, q in enumerate(idx, o):
+                    k = paint.alpha[q]
+                    if k:
+                        for ch, t in zip(s.c, paint.tables):
+                            ch[i] = t[q] if k == 255 else (ch[i] * (255 - k) + t[q] * k) // 255
 
     def rect(s, x0, y0, x1, y1, col, alpha=None):
         for y in range(y0, y1):
@@ -73,6 +91,65 @@ def _blend(v, a):
 
 def _shade(c, k):
     return tuple(max(0, min(255, int(v * k))) for v in c)
+
+
+class _Paint:
+    """A tile at a given size and brightness, ready for Img.texels."""
+
+    def __init__(s, texels, k):
+        pad = bytes(256 - len(texels))
+        s.tables = [bytes(min(255, int(t[i] * k)) for t in texels) + pad for i in range(3)]
+        s.alpha = [t[3] for t in texels]
+        s.solid = min(s.alpha) == 255
+
+
+class Skin:
+    """What the faces look like: the textures of the game when it is installed, plain colors otherwise."""
+
+    def __init__(s, b, px):
+        s.pack = pack(b.mc) if px >= 6 else None         # smaller blocks: the texture would only be noise
+        s.n = 16 if px >= 12 else 8                      # texels per side
+        s.small, s.paints = {}, {}
+
+    def _shrink(s, tile):
+        if s.n == 16:
+            return tile
+        out = []
+        for j in range(0, 16, 2):
+            for i in range(0, 16, 2):
+                q = [tile[(j + v) * 16 + i + u] for v in (0, 1) for u in (0, 1)]
+                w = sum(p[3] for p in q)
+                out.append(tuple(sum(p[c] * p[3] for p in q) // w for c in range(3)) + (w // 4,) if w else (0, 0, 0, 0))
+        return out
+
+    def _texels(s, st, side):
+        plain, glass = tuple(st.color(side)), 120 if st.e.get("a") or st.type == "transparent" or "glass" in st.name else 0
+        if side == "cross":
+            t = s.pack.cross(st)
+            return t and s._shrink(t)
+        t = s.pack.tile(st, side)
+        if t is None:
+            return None
+        if "leaves" in st.type:                          # the holes show the darkness of the foliage
+            hole = (*(int(c * .55) for c in plain), 255)
+        else:
+            hole = (*plain, glass)                       # a pane must be seen
+        return s._shrink([(*plain, glass or 255) if c is None else hole if c[3] < 20 else c if glass else (*c[:3], 255) for c in t])
+
+    def paint(s, st, side, k):
+        """None: use the plain color."""
+        if s.pack is None:
+            return None
+        q = (st, side)
+        if q not in s.small:
+            s.small[q] = s._texels(st, side)
+        if s.small[q] is None:
+            return None
+        k = round(k * 24)
+        p = s.paints.get((st, side, k))
+        if p is None:
+            p = s.paints[(st, side, k)] = _Paint(s.small[q], k / 24)
+        return p
 
 
 def light_map(b, limit=400000):
@@ -155,6 +232,8 @@ def iso(b, view="SE", px=None, night=False, box=None, max_px=1100, highlight=Non
     ox = m - a0 * px
     oy = m - min(d * px // 2 - (y + 1) * H for d, y in flat_)
     img = Img(int(w) + 2 * m, int(h) + 2 * m, NIGHT if night else SKY)
+    skin = Skin(b, px if highlight is None else 0)
+    N = skin.n
     P = lambda u, y, v: ((u - v) * px, (u + v) * px / 2 - y * H)
     lv = (lights if lights is not None else light_map(b)) if night else None
     cache = {}
@@ -168,8 +247,27 @@ def iso(b, view="SE", px=None, night=False, box=None, max_px=1100, highlight=Non
             if len(q) == 7:
                 r[0], r[2], r[3], r[5] = .5 + (r[0] - .5) * .55, .5 + (r[2] - .5) * .55, .5 + (r[3] - .5) * .55, .5 + (r[5] - .5) * .55
             a, y0, c, d, y1, e = r[:6]
-            g = cache[tuple(q)] = (a + c + y0, _spans([P(d, y0, c), P(d, y1, c), P(d, y1, e), P(d, y0, e)]), _spans([P(a, y0, e), P(a, y1, e), P(d, y1, e), P(d, y0, e)]),
-                                   _spans([P(a, y1, c), P(d, y1, c), P(d, y1, e), P(a, y1, e)]), d == 1, e == 1, y1 == 1)
+            in_x = [lambda u, v: u, lambda u, v: 1 - v, lambda u, v: 1 - u, lambda u, v: v][k]
+            in_z = [lambda u, v: v, lambda u, v: u, lambda u, v: 1 - v, lambda u, v: 1 - u][k]
+
+            def tex(spans, face, at):
+                """Texel under each pixel of a face, found from its place in the block."""
+                out, uv = [], TO_UV[face]
+                for dy, x0, x1 in spans:
+                    row = bytearray()
+                    for sx in range(x0, x1):
+                        u, y, v = at(sx + .5, dy + .5)
+                        u, y, v = min(d, max(a, u)), min(y1, max(y0, y)), min(e, max(c, v))
+                        i, j = uv(16 * in_x(u, v), 16 * y, 16 * in_z(u, v))
+                        row.append(min(N - 1, max(0, int(j * N / 16))) * N + min(N - 1, max(0, int(i * N / 16))))
+                    out.append((dy, x0, bytes(row)))
+                return out
+            sp = (_spans([P(d, y0, c), P(d, y1, c), P(d, y1, e), P(d, y0, e)]), _spans([P(a, y0, e), P(a, y1, e), P(d, y1, e), P(d, y0, e)]),
+                  _spans([P(a, y1, c), P(d, y1, c), P(d, y1, e), P(a, y1, e)]))
+            tx = skin.pack and (tex(sp[0], fu, lambda X, Y: (d, ((2 * d - X / px) * px / 2 - Y) / H, d - X / px)),
+                                tex(sp[1], fv, lambda X, Y: (e + X / px, ((2 * e + X / px) * px / 2 - Y) / H, e)),
+                                tex(sp[2], "up", lambda X, Y: ((Y + y1 * H) / px + X / px / 2, y1, (Y + y1 * H) / px - X / px / 2)))
+            g = cache[tuple(q)] = (a + c + y0, *sp, d == 1, e == 1, y1 == 1, tx)
         return g
 
     def sun(x, y, z):
@@ -185,6 +283,15 @@ def iso(b, view="SE", px=None, night=False, box=None, max_px=1100, highlight=Non
         jit = .97 + .06 * rand(x, y, z, 3)
         lum = light(st)
         glass = .42 if st.e.get("a") or st.type in ("transparent",) else .75 if st.type == "liquid" else None
+        plant = skin.pack and any(len(q) == 7 for q in st.boxes) and skin.paint(
+            st, "cross", 1.12 if lum > 5 else sun(x, y, z) * (.27 + .8 * (lv.get((x, y, z), 0) / 15) ** 1.6 if night else 1))
+        if plant:                                        # crossed planes: drawn facing the viewer
+            wide = round(px * 1.4)
+            cols = bytes(min(N - 1, int((i + .5) * N / wide)) for i in range(wide))
+            for j in range(H):
+                t = min(N - 1, int((j + .5) * N / H)) * N
+                img.texels(by + px // 2 - H + j, bx - wide // 2, bytes(t + i for i in cols), plant)
+            continue
         gs = sorted((geo(q) for q in st.boxes), key=lambda g: g[0])
         for g in gs:
             for i, (face, base, d) in enumerate(((fu, .66, (U[0], 0, U[1])), (fv, .86, (V[0], 0, V[1])), ("up", 1.06, (0, 1, 0)))):
@@ -201,6 +308,11 @@ def iso(b, view="SE", px=None, night=False, box=None, max_px=1100, highlight=Non
                     k_ *= .27 + .8 * (max(lv.get(n, 0), lv.get((x, y, z), 0)) / 15) ** 1.6
                 if lum > 5:
                     k_ = 1.12
+                paint = glass != .75 and skin.paint(st, face, k_)
+                if paint:
+                    for row in g[7][i]:
+                        img.texels(by + row[0], bx + row[1], row[2], paint)
+                    continue
                 col = _shade(st.color(face), k_)
                 if highlight and (x, y, z) in highlight:
                     hc = highlight[(x, y, z)]
@@ -240,6 +352,11 @@ def flat(b, face="south", px=None, box=None, max_px=900, grid=True, marks=None):
     L = 22 if grid else 2
     img = Img((a1 - a0 + 1) * px + L + 4, (c1 - c0 + 1) * px + L, SKY)
 
+    skin = Skin(b, px)
+    N = skin.n
+    cut_ = [min(N - 1, int((i + .5) * N / px)) for i in range(px)]
+    runs = {}
+
     def proj(q):
         x0, y0, z0, x1, y1, z1 = q[:6]
         return {"south": (x0, y0, x1, y1), "north": (16 - x1, y0, 16 - x0, y1), "east": (16 - z1, y0, 16 - z0, y1), "west": (z0, y0, z1, y1), "top": (x0, 16 - z1, x1, 16 - z0)}[face]
@@ -252,8 +369,22 @@ def flat(b, face="south", px=None, box=None, max_px=900, grid=True, marks=None):
             k = max(.5, 1 - .04 * (front - d)) if face != "top" else .6 + .5 * (p[1] - low) / tall
             col = _shade(st.color(side), (k if light(st) < 6 else 1.1) * (.97 + .06 * rand(*p, 3)))
             al = .4 if st.e.get("a") or st.type == "transparent" else None
-            for q in st.boxes:
+            paint = st.type != "liquid" and skin.paint(st, side, (k if light(st) < 6 else 1.1))
+            if side != "up" and skin.pack and any(len(q) == 7 for q in st.boxes) and skin.pack.cross(st):
+                paint, whole = skin.paint(st, "cross", k), [(0, 0, 0, 16, 16, 16)]
+            else:
+                whole = st.boxes
+            for q in whole:
                 e, f, g, h = proj(q)
+                if paint:
+                    c0, c1_ = round(e * px / 16), max(round(g * px / 16), round(e * px / 16) + 1)
+                    r0, r1 = round((16 - h) * px / 16), max(round((16 - f) * px / 16), round((16 - h) * px / 16) + 1)
+                    for j in range(r0, min(px, r1)):
+                        z = (cut_[j], c0, c1_)
+                        if z not in runs:
+                            runs[z] = bytes(cut_[j] * N + i for i in cut_[c0:c1_])
+                        img.texels(Y + j, X + c0, runs[z], paint)
+                    continue
                 img.rect(X + round(e * px / 16), Y + round((16 - h) * px / 16), max(X + round(g * px / 16), X + round(e * px / 16) + 1), max(Y + round((16 - f) * px / 16), Y + round((16 - h) * px / 16) + 1), col, al)
     for p, col in (marks or {}).items():
         a, c, _ = M(*p)

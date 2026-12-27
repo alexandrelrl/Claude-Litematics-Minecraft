@@ -41,6 +41,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 //? if >=26.1
 //import java.util.ArrayList;
@@ -48,6 +49,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.zip.ZipFile;
 
 /**
  * What the game does differently from one version to the next, behind methods that do not change. With Canvas (drawing), Window (screens)
@@ -59,6 +61,23 @@ public final class Game {
     /** Version being played, such as 1.21.11. */
     static String version() {
         return FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString();
+    }
+
+    /** File of the game that holds the textures, or null: the images of Claude then use plain colors. */
+    static Path textures() {
+        try {
+            for (Path p : FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getOrigin().getPaths()) {
+                if (!Files.isRegularFile(p)) continue;
+                try (ZipFile zip = new ZipFile(p.toFile())) {
+                    if (zip.getEntry("assets/minecraft/blockstates/stone.json") != null) return p.toAbsolutePath();
+                } catch (IOException e) {
+                    // not this one
+                }
+            }
+        } catch (RuntimeException e) {
+            // a launcher that does not say where the game is
+        }
+        return null;
     }
 
     /** Number that the saved files carry. */

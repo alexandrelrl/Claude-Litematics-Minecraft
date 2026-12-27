@@ -29,7 +29,7 @@ sys.path.insert(0, str(HERE / "scripts"))
 import difflib  # noqa: E402,F401
 import fnmatch  # noqa: E402,F401
 import litebuild  # noqa: E402
-from litebuild import audit, blocks, canvas, geometry, kit, rates, render, voxel  # noqa: E402
+from litebuild import audit, blocks, canvas, geometry, kit, rates, render, textures, voxel  # noqa: E402
 
 MAX_BLOCKS = 3_000_000
 BUILTINS = ("abs all any bool callable chr dict divmod enumerate filter float frozenset hash int isinstance iter len list map max min next "
@@ -237,6 +237,7 @@ def main(script, out, litematics, images, captures):
                 sys.stdout.flush()
                 os._exit(3)
     threading.Thread(target=watch, daemon=True).start()
+    textures.pack(blocks.DEFAULT_MC)                    # opened now: the hook then refuses the files of the game
     install_hook([HERE, litematics, images, captures, sys.prefix, sys.base_prefix], [out.parent, tempfile.gettempdir()])
     try:
         exec(code, env)

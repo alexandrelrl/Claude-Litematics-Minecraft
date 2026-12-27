@@ -11,7 +11,7 @@ In Claude Code:
 ```
 
 ## What it changes
-- **Claude sees what it builds.** Each version produces a sheet of images (two angles, facades, plan, night) that it examines before correcting.
+- **Claude sees what it builds.** Each version produces a sheet of images (two angles, facades, plan, night) that it examines before correcting, with the textures of the Minecraft installed on your PC (plain colors if there is none).
 - **Your request becomes a check.** Dimensions, required elements, forbidden blocks and symmetry are verified by the code at every save.
 - **No invented block.** Names and properties come from the official registries of Minecraft 1.21.3 to 26.3.
 - **It sees your world.** With Minecraft open and the Litematica AI Builder mod installed, Claude looks for a place ("my cactus farm"), copies the terrain and builds around it, at the right coordinates.

@@ -56,6 +56,8 @@ final class Studio {
         server.add("args", args);
         JsonObject environment = new JsonObject();
         environment.addProperty("LITEMATICA_MC", Game.version()); // read by blocks.py
+        Path textures = Game.textures();
+        if (textures != null) environment.addProperty("LITEMATICA_CLIENT", textures.toString()); // read by textures.py
         server.add("env", environment);
         JsonObject servers = new JsonObject();
         servers.add("litematica", server);
